@@ -1,0 +1,86 @@
+% CV di Antonio Fabrizio Fiume. Per rigenerare il PDF del sito: sh cv/build.sh
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\input{glyphtounicode}\pdfgentounicode=1
+\usepackage[scaled=0.92]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage[a4paper,left=20mm,right=20mm,top=11mm,bottom=10mm]{geometry}
+\usepackage{microtype}
+\DisableLigatures{encoding = *, family = *}
+\usepackage{xcolor,titlesec,enumitem}
+\usepackage[hidelinks,pdftitle={Antonio Fabrizio Fiume - CV},pdfauthor={Antonio Fabrizio Fiume},pdflang={en}]{hyperref}
+\definecolor{accent}{HTML}{1F4E79}
+\definecolor{muted}{HTML}{555555}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\titleformat{\section}{\color{accent}\bfseries\fontsize{10}{12}\selectfont}{}{0pt}{\MakeUppercase}[{\vspace{-7pt}\color{accent}\rule{\linewidth}{0.6pt}}]
+\titlespacing*{\section}{0pt}{6pt}{2pt}
+\setlist[itemize]{leftmargin=12pt,itemsep=0.5pt,topsep=1.5pt,parsep=0pt,partopsep=0pt,label=\textbullet}
+\newcommand{\job}[4]{\textbf{#1} \textemdash{} #2\hfill{\color{muted}\itshape #3}\par{\color{muted}\itshape\fontsize{8.2}{10}\selectfont #4}\par}
+\newcommand{\edu}[3]{\textbf{#1} | #2\hfill{\color{muted}\itshape #3}\par}
+\newcommand{\skill}[2]{{\color{accent}\bfseries #1:} #2\par}
+\begin{document}
+\fontsize{8.9}{11.2}\selectfont
+\begin{center}
+{\color{accent}\bfseries\fontsize{19}{22}\selectfont Antonio Fabrizio Fiume}\\[2pt]
+{\color{muted}\fontsize{10.5}{13}\selectfont Full Stack Developer}\\[3pt]
+{\color{muted}\fontsize{8.2}{10.5}\selectfont
+Italy \textbullet{} \href{mailto:antoniofabriziofiume95@gmail.com}{antoniofabriziofiume95@gmail.com} \textbullet{} +39 339 270 6698\\
+\href{https://www.antoniofabriziofiume.dev}{www.antoniofabriziofiume.dev} \textbullet{} LinkedIn: \href{https://www.linkedin.com/in/antonio-fabrizio-fiume-13345a160}{antonio-fabrizio-fiume-13345a160} \textbullet{} GitHub: \href{https://github.com/FabriGinseng}{github.com/FabriGinseng}}
+\end{center}
+\vspace{-6pt}
+
+\section{Professional Summary}
+Full Stack Developer with 9+ years of experience building web and mobile applications, mainly with Vue.js (6+ years), Node.js and cross-platform frameworks (Ionic, Xamarin/MAUI), now also with React and Next.js. Experienced in migrating legacy projects to Vue 3 and PWA architectures, and in integrating LLM APIs into automation workflows. MSc in Computer Engineering (Big Data \& Cloud Computing), 108/110. Interested in health-tech and continuous learning.
+
+\section{Work Experience}
+\job{Area D}{Senior Full Stack Developer}{Nov 2026 \textendash{} Present}{Italy}
+\begin{itemize}
+\item Manage client software projects, from analysis to production.
+\item Build custom web platforms and business software for companies and public bodies with \textbf{React} and \textbf{Next.js}.
+\item Integrate APIs and AI features into client processes.
+\end{itemize}\vspace{3pt}
+\job{SORINT.lab}{Senior Frontend Developer}{May 2023 \textendash{} Nov 2026}{Italy (Remote)}
+\begin{itemize}
+\item Developed accessible web platforms with \textbf{Vue.js 3} and \textbf{Vuetify}.
+\item Led the migration of 3+ legacy projects from Vue 2 to Vue 3, reducing bundle size and improving Lighthouse performance scores.
+\item Built modular backend APIs with \textbf{Node.js} and \textbf{Fastify}.
+\item Designed and integrated automation workflows with \textbf{n8n} and LLM APIs (OpenAI, Anthropic, Gemini), reducing manual data-processing effort.
+\item Maintained code quality through unit testing with Jest and CI/CD pipelines.
+\end{itemize}\vspace{3pt}
+\job{Gesan Srl}{Software Developer}{Oct 2018 \textendash{} May 2023}{Caserta, Italy}
+\begin{itemize}
+\item Led end-to-end architecture, design and development of \textbf{Campania in Salute}, a public healthcare app for the Campania region used by citizens to manage medical records, appointments and reports.
+\item Designed secure RESTful APIs, offline-first PWA functionality and the full UI/UX of the application.
+\item Built cross-platform mobile apps with \textbf{Xamarin Forms (C\#)} and \textbf{Ionic + Vue}.
+\item Developed desktop software with Electron.js, WPF and UWP.
+\item Worked in Agile teams: sprint planning, code reviews and continuous delivery.
+\end{itemize}\vspace{3pt}
+\job{AK12 Srl}{Software Developer Intern}{Apr 2017 \textendash{} Oct 2018}{Caserta, Italy}
+\begin{itemize}
+\item Helped develop internal web tools with JavaScript and C\#.
+\item Gained foundational experience with Git, debugging and UI development.
+\end{itemize}
+
+\section{Education}
+\edu{Università Telematica Uninettuno}{MSc Computer Engineering \textemdash{} Big Data \& Cloud Computing, 108/110}{Oct 2024 \textendash{} Nov 2026}
+\edu{Università Mercatorum}{BSc Computer Engineering}{Jan 2021 \textendash{} Jun 2022}
+\edu{Università degli Studi di Napoli Federico II}{BSc Computer Engineering (transferred)}{Jan 2019 \textendash{} Sep 2021}
+\edu{ITIS Enrico Medi}{Diploma in Computer Science}{2009 \textendash{} 2014}
+
+\section{Technical Skills}
+\skill{Frontend}{Vue.js (6+ yrs), Vuetify, React, Next.js, Ionic, TypeScript, JavaScript, PWA, HTML5, CSS3}
+\skill{Backend}{Node.js, Fastify, Flask, RESTful APIs, SQL, Docker}
+\skill{Mobile}{Xamarin Forms, Ionic, .NET MAUI}
+\skill{Testing \& DevOps}{Jest, CI/CD, GitHub Actions, Docker, Git}
+\skill{Automation \& AI (learning)}{n8n, OpenAI / Anthropic / Gemini APIs}
+\skill{Tools}{Postman, Swagger, VS Code, Azure, GitHub}
+
+\section{Projects}
+\textbf{Campania in Salute} \textemdash{} regional healthcare PWA: full-stack development of a public platform for health records, appointments and medical reports.\par\vspace{2pt}
+\textbf{LLM Agent for EHR Querying} (MSc thesis, proof of concept) \textemdash{} agent that answers clinical questions on a simulated health record, choosing between FHIR API queries and semantic search (RAG) via tool calling. TypeScript, LangGraph, Gemini, ChromaDB. \href{https://github.com/FabriGinseng/progetto-tesi}{github.com/FabriGinseng/progetto-tesi}
+
+\section{Certifications \& Courses}
+Unit Testing for TypeScript \& Node.js with Jest \textbullet{} User Experience Design Fundamentals \textbullet{} C\# Fundamentals \textbullet{} ECDL Web Editing
+\end{document}
