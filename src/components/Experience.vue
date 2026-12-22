@@ -7,7 +7,7 @@
       <div class="river-wrap relative mt-10 md:mt-14">
         <svg aria-hidden="true" class="river absolute inset-0 h-full w-full max-md:hidden" viewBox="0 0 100 100" preserveAspectRatio="none">
           <path
-            d="M72 0 C72 12 28 6 28 33 C28 60 72 40 72 66 C72 88 72 90 72 100"
+            d="M72 0 C72 14 28 14 28 29 C28 43 72 38 72 57 C72 76 28 72 28 90 C28 94 28 97 28 100"
             fill="none"
             stroke="var(--s-cyan)"
             stroke-width="64"
@@ -33,7 +33,7 @@
           >
             <div class="md:max-w-[34rem]" :class="n % 2 ? 'md:col-start-2 md:justify-self-end' : 'md:justify-self-start'">
               <h3 class="line-mask font-display text-[clamp(2rem,3.4vw,2.5rem)] font-bold leading-[1.05] tracking-[-0.03em]"><span>{{ item.company }}</span></h3>
-              <p class="mt-2 text-lg"><span class="font-semibold">{{ item.position }}</span> <span class="whitespace-nowrap">· {{ item.period }}</span></p>
+              <p class="mt-2 text-lg"><span class="font-semibold">{{ item.position }}</span> <span class="whitespace-nowrap max-lg:block"><span class="max-lg:hidden">· </span>{{ item.period }}</span></p>
               <ul class="mt-4 space-y-3 text-[1.0625rem] leading-[1.5] md:text-lg">
                 <li v-for="(line, k) in bullets(item.description)" :key="line" class="exp-bullet" :style="{ '--i': k }">{{ line }}</li>
               </ul>
@@ -90,6 +90,7 @@ const bullets = (key: string) =>
 const experiences = computed(() => [
   { position: 'Junior Software Developer', company: 'AK-12 srl', period: '2017 - 2018', description: 'experience.ak12_description' },
   { position: 'Full Stack Developer', company: 'Gesan srl', period: '2018 - 2023', description: 'experience.gesan_description' },
-  { position: 'Senior Frontend Developer', company: 'Sorint .Lab', period: '2023 - ' + t('experience.present'), description: 'experience.sorint_description' },
+  { position: 'Senior Frontend Developer', company: 'Sorint .Lab', period: '2023 - 2026', description: 'experience.sorint_description' },
+  { position: 'Senior Full Stack Developer', company: 'Area D', period: '2026 - ' + t('experience.present'), description: 'experience.aread_description' },
 ])
 </script>

@@ -37,7 +37,7 @@
         "degree": "Master's Degree in Computer Engineering",
         "institution": "Università Uninettuno",
         "period": "2024 - 2026",
-        "description": "Specialized in Big Data and Cloud Computing"
+        "description": "Specialized in Big Data and Cloud Computing. Completed in November 2026 with 108/110."
       },
       {
         "degree": "Bachelor's Degree in Computer Engineering",
@@ -60,6 +60,7 @@
     "title": "Work Experience",
     "subtitle": "Professional journey",
     "present": "Present",
+    "aread_description": "- Managing client software projects, from analysis to production - Full stack development with React and Next.js of custom web platforms and business software for companies and public bodies - Integrating APIs and AI features into client processes",
     "sorint_description": "- Development of web platforms with Vue.js and Vuetify, building modern and responsive interfaces - Creation of web applications with Vue 3 and Vite, leveraging a fast and optimized build environment - Migration of legacy projects from Vue 2 to Vue 3, modernizing architecture and codebase - Backend development with Node.js and Fastify, focusing on scalable and high-performance APIs - Continuous training in unit testing with Jest and UX design, ensuring code quality and strong user experience focus",
     "gesan_description": "Developed and maintained multiple client projects with focus on mobile performance and user experience. Collaborated with cross-functional teams to define and implement innovative solutions.",
     "ak12_description": "Started my career building responsive mobile/web applications and learning best practices.",

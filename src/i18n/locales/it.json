@@ -37,7 +37,7 @@
         "degree": "Laurea Magistrale in Ingegneria Informatica",
         "institution": "Università Uninettuno",
         "period": "2024 - 2026",
-        "description": "Specializzazione in Big Data e Cloud Computing"
+        "description": "Specializzazione in Big Data e Cloud Computing. Conclusa a novembre 2026 con 108/110."
       },
       {
         "degree": "Laurea Triennale in Ingegneria Informatica",
@@ -60,6 +60,7 @@
     "title": "Esperienza Lavorativa",
     "subtitle": "Percorso professionale",
     "present": "Presente",
+    "aread_description": "- Gestione di progetti software per i clienti, dall'analisi alla messa in produzione - Sviluppo full stack con React e Next.js di piattaforme web e gestionali su misura per aziende e pubblica amministrazione - Integrazione di API e di funzioni AI nei processi dei clienti",
     "sorint_description": "- Sviluppo di piattaforme web con Vue.js e Vuetify, creazione di interfacce moderne e reattive - Creazione di applicazioni web con Vue 3 e Vite, sfruttando un ambiente di sviluppo veloce e ottimizzato - Migrazione di progetti legacy da Vue 2 a Vue 3, modernizzazione dell'architettura e del codice base - Sviluppo backend con Node.js e Fastify, con particolare attenzione alle API scalabili e ad alte prestazioni - Formazione continua nel testing unitario con Jest e nella progettazione UX, garantendo la qualità del codice e una forte attenzione all'esperienza utente",
     "gesan_description": "Sviluppo e manutenzione di molteplici progetti per clienti, con particolare attenzione alle performance su dispositivi mobili e all'esperienza utente. Collaborazione con team multifunzionali per definire e implementare soluzioni innovative.",
     "ak12_description": "Inizio della mia carriera costruendo applicazioni mobile/web responsive e apprendendo le migliori pratiche.",

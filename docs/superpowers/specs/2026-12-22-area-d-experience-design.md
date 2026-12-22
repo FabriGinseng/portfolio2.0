@@ -1,6 +1,6 @@
 # Esperienza Area D e nuovo CV
 
-Stato: in attesa di approvazione.
+Stato: approvato il 22 dicembre 2026, con React e Next.js aggiunti alle tecnologie.
 
 ## Perché
 Fabrizio ha cambiato lavoro e ha finito la magistrale. Sito, CV e `about-me.md` devono dire la stessa cosa.
@@ -13,15 +13,15 @@ Fabrizio ha cambiato lavoro e ha finito la magistrale. Sito, CV e `about-me.md` 
 ## Testo Area D
 IT
 - Gestione di progetti software per i clienti, dall'analisi alla messa in produzione
-- Sviluppo full stack di piattaforme web e gestionali su misura per aziende e pubblica amministrazione
+- Sviluppo full stack con React e Next.js di piattaforme web e gestionali su misura per aziende e pubblica amministrazione
 - Integrazione di API e di funzioni AI nei processi dei clienti
 
 EN
 - Managing client software projects, from analysis to production
-- Full stack development of custom web platforms and business software for companies and public bodies
+- Full stack development with React and Next.js of custom web platforms and business software for companies and public bodies
 - Integrating APIs and AI features into client processes
 
-Solo il primo punto viene da Fabrizio; gli altri due sono ricavati da aread.it e vanno confermati. Nessun cliente citato.
+Il primo punto viene da Fabrizio; gli altri due sono ricavati da aread.it e confermati da lui. Nessun cliente citato.
 
 ## Cosa cambia
 - **Sito:** quarta tappa in `Experience.vue` («2026 - Presente»), Sorint «2023 - 2026», una curva in più nel fiume (desktop e telefono), voto della magistrale nella formazione. Testi in `it.json` e `en.json`.
