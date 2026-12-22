@@ -13,7 +13,16 @@
           <span v-if="i === PERCH && progress !== null" class="load-fill absolute inset-0 origin-bottom" :style="{ backgroundColor: bar[1], transform: `scaleY(${progress})` }" />
         </span>
         <!-- Sosta dei personaggi: sul dorso più basso. -->
-        <span data-stop data-wave class="absolute w-1/5" :style="{ left: `${PERCH * 20}%`, bottom: `${bars[PERCH][0]}%`, height: `${100 - bars[PERCH][0]}%` }" />
+        <span
+          v-for="wide in [true, false]"
+          :key="String(wide)"
+          data-stop
+          data-wave
+          data-leap
+          :data-exit="wide ? undefined : 'right'"
+          class="absolute w-1/5"
+          :class="wide ? 'max-lg:hidden' : 'lg:hidden'"
+          :style="{ left: `${PERCH * 20}%`, bottom: `${bars[PERCH][0]}%`, height: `${100 - bars[PERCH][0]}%` }" />
       </div>
 
       <h1 class="hero-name font-display font-bold leading-[0.9] tracking-[-0.045em] text-[clamp(2.75rem,10.5vw,9.5rem)] max-md:text-[22vw]">

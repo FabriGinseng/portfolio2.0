@@ -9,7 +9,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { CircleGeometry, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, type Object3D, OrthographicCamera, Scene, WebGLRenderer } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { hop, pickStop, type Point, riverAt, riverFloor, sailed, walked } from './journey'
+import { clamp01, locate, plan, type Point, riverAt, smooth } from './journey'
 import { finish, report } from './loading'
 
 const BOX = matchMedia('(min-width: 768px)').matches ? 320 : 220 // lato del riquadro 3D, in pixel: basta per la sosta più alta, con il braccio alzato
@@ -18,7 +18,7 @@ const TALL = 2.6 // altezza della coppia nelle unità del modello
 const WIDE = 2 // larghezza della coppia
 // Pixel per unità in canoa: lo scafo sta dentro il fiume e la pagaia non tocca i testi.
 const aboard = () => (innerWidth >= 1024 ? 48 : innerWidth >= 768 ? 40 : 29)
-const HOP = 0.95 // durata di un salto, in secondi
+const BOUNCE = 0.9 // durata del salto quando li si tocca, in secondi
 
 const layer = ref<HTMLDivElement>()
 const canvas = ref<HTMLCanvasElement>()
@@ -124,10 +124,10 @@ async function start(box: HTMLDivElement, el: HTMLCanvasElement) {
   const still = matchMedia('(prefers-reduced-motion: reduce)')
   const pointer = { x: 0, y: 0 }
   const pos = { x: 0, y: 0, px: 0 } // piedi nella pagina e pixel per unità
-  let stop: HTMLElement | null = null
-  let jump: { x: number; y: number; px: number; board: number; t: number } | null = null
-  let board = 0 // 0 a terra, 1 in canoa
-  let yaw = 0
+  let scroll = scrollY // insegue lo scorrimento vero, per smussare gli scatti della rotella
+  let bounce = 0 // 1 -> 0 durante il salto da un tocco
+  let intro = still.matches ? 0 : 1 // 1 -> 0 mentre cadono in scena la prima volta
+  let worn: string | undefined
   let pace = 0
   let phase = 0
   let turn = 0
@@ -147,10 +147,10 @@ async function start(box: HTMLDivElement, el: HTMLCanvasElement) {
   })
   // Un tocco su di loro li fa saltare, ma solo da fermi e se sotto non c'è qualcosa da premere.
   listen('click', (e) => {
-    if (jump || board || still.matches || (e.target as Element).closest('a, button, dialog')) return
+    if (bounce || intro || canoe.visible || still.matches || (e.target as Element).closest('a, button, dialog')) return
     const r = box.getBoundingClientRect()
     const [x, y] = [e.clientX - r.left - pos.x, pos.y - (e.clientY - r.top)]
-    if (Math.abs(x) < (pos.px * WIDE) / 2 && y > 0 && y < pos.px * TALL) jump = { ...pos, board, t: 0 }
+    if (Math.abs(x) < (pos.px * WIDE) / 2 && y > 0 && y < pos.px * TALL) bounce = 1
   })
 
   const frame = (now: number) => {
@@ -160,77 +160,103 @@ async function start(box: HTMLDivElement, el: HTMLCanvasElement) {
     const H = innerHeight
     const origin = box.getBoundingClientRect()
     const stops = [...document.querySelectorAll<HTMLElement>('[data-stop]')]
-      .map((s) => ({ s, r: s.getBoundingClientRect() }))
+      .map((s) => ({ s, r: s.getBoundingClientRect(), river: s.dataset.stop === 'river' }))
       .filter(({ r }) => r.height > 0)
-    const atEnd = scrollY > 0 && scrollY + H >= document.documentElement.scrollHeight - 2
-    const afloat = (s: HTMLElement) => s.dataset.stop === 'river'
-    const index = pickStop(stops.map(({ s, r }) => (afloat(s) ? riverFloor(r.top, H) : r.bottom)), H, atEnd)
-    const active = stops[index]
-    if (!active) return
-    const { s, r } = active
+    if (!stops.length) return
 
-    // Arrivo: i piedi sul fondo della sosta, più avanti lungo la sosta quanto più è salita nello schermo.
-    const river = afloat(s)
-    const px = river ? aboard() : r.height / TALL
-    const half = (px * WIDE) / 2
-    // Se la sosta è più stretta di loro stanno al centro, senza uscire dallo schermo.
-    const middle = Math.min(origin.width - half, Math.max(half, (r.left + r.right) / 2))
-    const from = Math.min(middle, r.left + half)
-    const to = Math.max(middle, r.right - half)
-    let goal = { x: from + (to - from) * walked(r.bottom, H) - origin.left, y: r.bottom - origin.top, px }
-
-    let heading = 0
-    if (river) {
-      const along = 0.03 + 0.94 * sailed(r.top, stops[index + 1]?.r.bottom ?? r.bottom, H)
-      const at = riverAt(course(s), along)
-      goal = { x: r.left + at.x * r.width - origin.left, y: r.top + along * r.height - origin.top, px }
-      heading = Math.max(-1.25, Math.min(1.25, Math.atan2(at.slope * r.width, r.height)))
+    // Lo scorrimento smussato; da molto lontano (un link del menu) si riparte da vicino.
+    const far = scrollY - scroll
+    if (still.matches) scroll = scrollY
+    else {
+      if (Math.abs(far) > 2 * H) scroll = scrollY - Math.sign(far) * 1.2 * H
+      scroll += (scrollY - scroll) * (1 - Math.exp(-11 * dt))
     }
-    yaw += (heading - yaw) * (still.matches ? 1 : 0.12)
+    const end = document.documentElement.scrollHeight - H
+    const stays = plan(stops.map(({ r, river }) => ({ floor: r.bottom + scrollY, source: river ? r.top + scrollY : undefined })), H, end)
+    const { at, stay, trip } = locate(stays, scroll)
 
-    if (s !== stop) {
-      // Se la sosta di prima è già uscita dallo schermo, il salto parte appena fuori dal bordo.
-      const top = -origin.top
-      const start = stop ? { ...pos } : { ...goal, y: -Infinity }
-      start.y = Math.min(top + H + px * TALL, Math.max(top - 20, start.y))
-      stop = s
-      jump = still.matches ? null : { ...start, board, t: 0 }
-      if (still.matches) Object.assign(pos, goal)
+    // Piedi, grandezza e direzione a un certo punto (0-1) di una sosta, nelle coordinate della pagina.
+    const spot = (n: number, along: number) => {
+      const { s, r, river } = stops[n]!
+      if (river) {
+        const p = riverAt(course(s), r.width, r.height, 0.02 + 0.96 * along)
+        return { x: r.left + p.x - origin.left, y: r.top + p.y - origin.top, px: aboard(), yaw: Math.max(-1.25, Math.min(1.25, Math.atan2(p.dx, p.dy))) }
+      }
+      const px = r.height / TALL
+      const half = (px * WIDE) / 2
+      // Se la sosta è più stretta di loro stanno al centro, senza uscire dallo schermo.
+      const middle = Math.min(origin.width - half, Math.max(half, (r.left + r.right) / 2))
+      const from = Math.min(middle, r.left + half)
+      const to = Math.max(middle, r.right - half)
+      return { x: from + (to - from) * along - origin.left, y: r.bottom - origin.top, px, yaw: 0 }
     }
 
+    const here = stops[at]!
+    const next = stops[at + 1]
+    let goal = spot(at, stay)
     let lift = 0
     let spin = 0
-    if (jump) {
-      jump.t += dt / HOP
-      const h = hop(jump.t)
-      lift = h.lift
-      spin = h.along * Math.PI * 2
-      pos.x = jump.x + (goal.x - jump.x) * h.along
-      pos.px = jump.px + (goal.px - jump.px) * h.along
-      pos.y = jump.y + (goal.y - jump.y) * h.along - lift * Math.max(goal.px * 0.7, Math.abs(goal.y - jump.y) * 0.12)
-      pace *= 0.8
-      board = jump.board + (Number(river) - jump.board) * h.along
-      if (h.along > 0.5) wear(s.dataset.costume)
-      if (jump.t >= 1) jump = null
-    } else if (river) {
-      // In canoa: la corrente porta avanti, la pagaia va al ritmo della strada fatta.
-      const k = still.matches ? 1 : 1 - Math.exp(-9 * dt)
-      const [dx, dy] = [(goal.x - pos.x) * k, (goal.y - pos.y) * k]
-      pos.x += dx
-      pos.y += dy
-      pos.px = px
-      pace *= 0.8
-      board = 1
-      wear(s.dataset.costume)
-      if (!still.matches) phase += Math.min(0.25, Math.hypot(dx, dy) * 0.03) + dt * 0.8
-    } else {
-      board = 0
-      wear(s.dataset.costume)
-      const x = still.matches ? goal.x : pos.x + (goal.x - pos.x) * (1 - Math.exp(-7 * dt))
-      const speed = dt ? (x - pos.x) / dt / px : 0
-      pace += (Math.max(-1, Math.min(1, speed / 1.2)) - pace) * 0.2
-      phase += Math.abs(speed) * dt * 5
-      Object.assign(pos, { x, y: goal.y, px: goal.px })
+    let board = Number(here.river)
+    let costume = here.s.dataset.costume
+    if (next && trip > 0) {
+      const there = spot(at + 1, 0)
+      const exit = here.s.dataset.exit
+      if (exit) {
+        // Passaggio lungo: escono dal bordo e rientrano più sotto, senza passare sopra ai testi.
+        const span = stays[at + 1]!.from - stays[at]!.to
+        const out = clamp01((trip * span) / Math.min(0.28 * H, 0.44 * span))
+        const back = clamp01(1 - ((1 - trip) * span) / Math.min(0.36 * H, 0.55 * span))
+        const edge = (side: string | undefined, px: number) => (side === 'left' ? -px * WIDE : origin.width + px * WIDE)
+        const inside = back > 0
+        const a = inside ? there : goal
+        const k = inside ? 1 - back : out
+        const side = inside ? (next.s.dataset.enter ?? exit) : exit
+        if (inside) [costume, board] = [next.s.dataset.costume, Number(next.river)]
+        if (!inside && 'leap' in here.s.dataset) lift = Math.sin(Math.PI * Math.min(1, k * 1.4)) * 0.9
+        goal = { ...a, x: a.x + (edge(side, a.px) - a.x) * k, y: a.y - lift * a.px * 1.2 }
+      } else {
+        // Passaggio breve: un arco con una giravolta, che avanza solo con lo scorrimento.
+        const k = smooth(trip)
+        lift = Math.sin(Math.PI * trip)
+        spin = k * Math.PI * 2
+        board += (Number(next.river) - board) * k
+        if (trip > 0.5) costume = next.s.dataset.costume
+        const arc = Math.min(1.6 * goal.px, 0.35 * Math.abs(there.y - goal.y) + 0.5 * goal.px)
+        goal = { x: goal.x + (there.x - goal.x) * k, y: goal.y + (there.y - goal.y) * k - lift * arc, px: goal.px + (there.px - goal.px) * k, yaw: goal.yaw * (1 - k) + there.yaw * k }
+      }
+    }
+    if (still.matches && trip > 0) {
+      // Con «riduci movimento» niente voli: stanno alla sosta più vicina.
+      const near = trip > 0.5 && next ? next : here
+      goal = spot(stops.indexOf(near), near === next ? 0 : 1)
+      ;[lift, spin, board, costume] = [0, 0, Number(near.river), near.s.dataset.costume]
+    }
+    const { s } = trip > 0.5 && next ? next : here
+    if (costume !== worn) wear((worn = costume))
+
+    // Il passo segue la strada fatta davvero.
+    const dx = pos.px ? goal.x - pos.x : 0
+    const dy = pos.px ? goal.y - pos.y : 0
+    const speed = dt && !spin ? dx / dt / goal.px : 0
+    pace += (Math.max(-1, Math.min(1, speed / 1.2)) * (1 - board) - pace) * 0.2
+    if (!still.matches) phase += board > 0.5 ? Math.min(0.25, Math.hypot(dx, dy) * 0.03) + dt * 0.8 : Math.min(0.5, Math.abs(speed) * dt * 5)
+    const yaw = goal.yaw
+    Object.assign(pos, { x: goal.x, y: goal.y, px: goal.px })
+    const px = pos.px
+
+    // Due movimenti a tempo, sopra al viaggio: la prima caduta in scena e il salto quando li si tocca.
+    if (intro) {
+      intro = Math.max(0, intro - dt / 0.9)
+      pos.y -= (1 - smooth(1 - intro)) * (pos.y + origin.top + px * TALL)
+      spin += smooth(1 - intro) * Math.PI * 2
+      lift = Math.max(lift, Math.min(1, intro * 2))
+    }
+    if (bounce) {
+      bounce = Math.max(0, bounce - dt / BOUNCE)
+      const up = Math.sin(Math.PI * bounce)
+      pos.y -= up * px * 0.8
+      spin += smooth(1 - bounce) * Math.PI * 2
+      lift = Math.max(lift, up)
     }
 
     // Fuori dallo schermo non si disegna.
@@ -240,14 +266,14 @@ async function start(box: HTMLDivElement, el: HTMLCanvasElement) {
     const stride = Math.min(1, Math.abs(pace))
     const swing = Math.sin(phase) * 0.7 * stride
     turn += ((Math.abs(pace) > 0.12 ? Math.sign(pace) * 1.05 : 0) - turn) * 0.14
-    const waving = !jump && stride < 0.15 && 'wave' in s.dataset
+    const waving = !lift && stride < 0.15 && 'wave' in s.dataset
     wave += ((waving ? 1 : 0) - wave) * 0.12
-    const costume = jump ? '' : s.dataset.costume
+    const settled = trip === 0 || still.matches ? costume : ''
     const ease = still.matches ? 1 : 0.1
-    hold += (Number(costume === 'librarian' || costume === 'academic') - hold) * ease
-    sleep += (Number(costume === 'librarian') - sleep) * ease
+    hold += (Number(settled === 'librarian' || costume === 'academic') - hold) * ease
+    sleep += (Number(settled === 'librarian') - sleep) * ease
     // Se si apre un progetto, alza lo sguardo dal libro.
-    read += (Number(costume === 'librarian' && !document.querySelector('dialog[open]')) - read) * ease
+    read += (Number(settled === 'librarian' && !document.querySelector('dialog[open]')) - read) * ease
 
     fab.rotation.y = turn + spin
     cody.rotation.y = turn + spin
@@ -276,7 +302,7 @@ async function start(box: HTMLDivElement, el: HTMLCanvasElement) {
     arms.r.rotation.x = mix(swing * 0.9 * (1 - hold) - 1.05 * hold, -1.15 + row * 0.4)
     arms.l.rotation.x = mix(-swing * 0.9 * (1 - hold) - 1.05 * hold, -1.15 - row * 0.4)
     arms.r.rotation.z = -lift * 1.6 * (1 - board)
-    arms.l.rotation.z = lift * 1.6 * (1 - board) * (1 - wave) + wave * (2.25 + (still.matches ? 0 : Math.sin(t * 7) * 0.22))
+    arms.l.rotation.z = lift * 1.6 * (1 - board) * (1 - wave) + wave * (1.95 + (still.matches ? 0 : Math.sin(t * 7) * 0.22))
 
     // Le teste guardano il puntatore, meno il corpo che è già girato.
     const lookX = Math.max(-1, Math.min(1, (pointer.x - (pos.x + origin.left)) / 500))
@@ -298,7 +324,7 @@ async function start(box: HTMLDivElement, el: HTMLCanvasElement) {
       e.scale.y = blink || (i > 1 && sleep > 0.6) ? 0.1 : 1
     })
 
-    ground.material.opacity += ((!jump && 'ground' in s.dataset ? 0.16 : 0) - ground.material.opacity) * 0.15
+    ground.material.opacity += ((!lift && 'ground' in s.dataset ? 0.16 : 0) - ground.material.opacity) * 0.15
     ground.scale.set(pos.px * 0.95, pos.px * 0.1, 1)
     pair.scale.setScalar(pos.px)
     el.style.transform = `translate3d(${pos.x - BOX / 2}px, ${pos.y - BOX * FLOOR}px, 0)`

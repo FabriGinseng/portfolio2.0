@@ -4,7 +4,7 @@
     <div class="relative">
       <h2 class="text-title font-display font-bold" data-reveal>{{ t('about.title') }}</h2>
       <!-- Sosta su telefono; da md in su stanno sulla foto. -->
-      <div data-stop data-ground aria-hidden="true" class="absolute bottom-0 right-0 h-[6.5rem] w-1/2 md:hidden" />
+      <div data-stop data-ground data-exit="right" aria-hidden="true" class="absolute bottom-0 right-0 h-[6.5rem] w-1/2 md:hidden" />
     </div>
     <div class="mt-10 grid gap-12 md:mt-14 md:grid-cols-[minmax(0,1fr)_18rem] md:gap-10 lg:grid-cols-[minmax(0,60ch)_1fr] lg:gap-24">
       <div class="text-[1.0625rem] leading-[1.55] md:text-xl md:leading-[1.5]" :lang="locale">

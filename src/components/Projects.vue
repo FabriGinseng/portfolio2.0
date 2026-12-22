@@ -15,8 +15,8 @@
           :style="{ '--d': `${i * 80}ms`, '--h': `${heights[i % heights.length]}%` }"
         >
           <!-- Sosta dei personaggi: sul dorso che sporge, così non coprono i titoli vicini; su telefono in cima alla pila. -->
-          <div v-if="i === perch" data-stop data-costume="librarian" aria-hidden="true" class="absolute inset-x-0 bottom-full h-36 max-md:hidden" />
-          <div v-if="i === 0" data-stop data-costume="librarian" aria-hidden="true" class="absolute bottom-full right-0 h-[6.5rem] w-24 md:hidden" />
+          <div v-if="i === perch" data-stop data-costume="librarian" data-exit="right" data-leap aria-hidden="true" class="absolute inset-x-0 bottom-full h-36 max-md:hidden" />
+          <div v-if="i === 0" data-stop data-costume="librarian" data-exit="right" data-leap aria-hidden="true" class="absolute bottom-full right-0 h-[6.5rem] w-24 md:hidden" />
           <button
             type="button"
             aria-haspopup="dialog"

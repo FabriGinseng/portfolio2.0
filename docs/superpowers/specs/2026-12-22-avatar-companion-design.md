@@ -1,6 +1,6 @@
 # Fabrizio e Cody, compagni di viaggio
 
-Stato: approvato il 22 dicembre 2026. Passi 1 (viaggio) e 2 (canoa) fatti. Parte dalla prova in `spike/avatar/` (aspetto dei personaggi approvato).
+Stato: approvato il 22 dicembre 2026. Passi 1 (viaggio), 2 (canoa) e 3 (costumi) fatti. Parte dalla prova in `spike/avatar/` (aspetto dei personaggi approvato).
 
 ## Perché
 Fabrizio vuole una versione di sé e del suo cane che accompagni chi scorre la pagina e cambi mestiere a ogni sezione. Il sito usa già libri e un fiume: i personaggi danno vita a quei due giochi.
@@ -35,7 +35,7 @@ Fabrizio vuole una versione di sé e del suo cane che accompagni chi scorre la p
 - **Animazioni:** nel codice, ruotando testa, braccia, gambe, coda e zampe attorno ai loro perni, come nella prova. Nessuno scheletro.
 - **Pagina:** un componente `Companion.vue` con un riquadro 3D piccolo, fisso sullo schermo, che si sposta. Non un 3D a tutto schermo: costa molto meno a telefoni e batterie.
 - **Punti di sosta:** ogni sezione contiene un segnaposto vuoto (`data-stop`) che riserva lo spazio. Una funzione pura riceve posizione dello scorrimento e soste, e restituisce scena, posizione e avanzamento. È la parte che si testa.
-- **Passaggi:** tra due soste la coppia salta seguendo un arco. Il cambio d'abito avviene a metà salto, con una giravolta.
+- **Passaggi:** tutto il viaggio è una funzione continua dello scorrimento (chiesto da Fabrizio): chi si ferma a metà li ferma a metà, chi risale li fa tornare. Tra soste vicine fanno un arco con una giravolta e cambiano costume a metà; dove passerebbero a lungo sopra ai testi escono dal bordo e rientrano più sotto (`data-exit`, `data-enter`).
 - **Fiume:** la canoa segue lo stesso tracciato SVG disegnato in `Experience.vue`, letto dal browser. Se il fiume cambia, la canoa lo segue.
 - **Interazione:** le teste guardano il puntatore. Un clic o un tocco su di loro li fa saltare, solo quando sono fermi a una sosta; durante i passaggi i clic vanno alla pagina.
 

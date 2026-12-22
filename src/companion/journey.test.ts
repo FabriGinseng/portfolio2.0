@@ -1,64 +1,59 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { hop, pickStop, riverAt, riverFloor, sailed, walked } from './journey.ts'
+import { locate, plan, riverAt, smooth } from './journey.ts'
 
-const page = [200, 1100, 2600, 5700]
-const at = (scroll: number, height = 900, atEnd = false) => pickStop(page.map((y) => y - scroll), height, atEnd)
+const H = 900
+const END = 5260
+const page = [{ floor: 216 }, { floor: 1090 }, { floor: 1830 }, { floor: 3284 }, { floor: 4592, source: 3284 }, { floor: 4688 }, { floor: 6045 }]
+const stays = plan(page, H, END)
 
-test('in cima alla pagina vale la prima sosta, anche se sta sotto lo schermo', () => {
-  assert.equal(at(0), 0)
-  assert.equal(pickStop([2000, 3000], 900), 0)
+test('l’orario è in ordine: ogni passaggio comincia dopo l’arrivo e finisce prima della sosta dopo', () => {
+  for (const [stops, h, end] of [[page, H, END], [page, 1400, 4760], [page, 500, 5660], [[{ floor: 100 }, { floor: 160 }, { floor: 200 }], 900, 40]] as const) {
+    const s = plan(stops, h, end)
+    s.forEach(({ from, to }, i) => {
+      assert.ok(to >= from, `sosta ${i}`)
+      if (i) assert.ok(from > s[i - 1]!.to, `passaggio ${i}`)
+    })
+  }
 })
 
-test('la sosta cambia quando la successiva entra dal basso, e torna indietro risalendo', () => {
-  assert.equal(at(307), 0)
-  assert.equal(at(309), 1)
-  assert.equal(at(307), 0)
+test('in cima vale la prima sosta, a fine pagina l’ultima', () => {
+  assert.deepEqual(locate(stays, 0), { at: 0, stay: 0, trip: 0 })
+  assert.equal(locate(stays, END).at, 6)
 })
 
-test('uno scorrimento veloce salta le soste intermedie', () => assert.equal(at(4000), 2))
-
-test('a fine pagina vale l’ultima sosta anche se non raggiunge la soglia', () => {
-  assert.equal(at(4800), 2)
-  assert.equal(at(4800, 900, true), 3)
+test('il viaggio è continuo: nessuno scatto fra uno scorrimento e il successivo', () => {
+  const along = (s: number) => {
+    const { at, stay, trip } = locate(stays, s)
+    return at * 2 + (trip ? 1 + trip : at === 6 ? 0 : stay)
+  }
+  for (let s = 1; s <= END; s++) {
+    const step = along(s) - along(s - 1)
+    assert.ok(step >= 0 && step < 0.05, `scatto di ${step} a ${s}`)
+  }
 })
 
-test('su uno schermo più basso la sosta si attiva più tardi', () => {
-  assert.equal(at(400, 900), 1)
-  assert.equal(at(400, 600), 0)
+test('durante le soste i piedi sono dentro lo schermo', () => {
+  stays.slice(0, -1).forEach(({ from, to }, i) => {
+    if (page[i]!.source) return
+    for (const s of [from, to]) assert.ok(page[i]!.floor - s > 0 && page[i]!.floor - s < H, `sosta ${i}`)
+  })
 })
 
-test('la camminata va da 0 a 1 e non esce dai limiti', () => {
-  assert.equal(walked(5000, 900), 0)
-  assert.equal(walked(900 * 0.88, 900), 0)
-  assert.ok(Math.abs(walked(900 * 0.58, 900) - 0.5) < 1e-9)
-  assert.equal(walked(-300, 900), 1)
+test('la canoa resta nello schermo dalla sorgente alla foce', () => {
+  const { from, to } = stays[4]!
+  assert.ok(3284 - from > 0 && 3284 - from < H)
+  assert.ok(4592 - to > 0 && 4592 - to < H)
 })
 
-test('il salto parte e atterra a terra', () => {
-  assert.deepEqual(hop(0), { along: 0, lift: 0 })
-  assert.equal(hop(0.5).lift, 1)
-  assert.equal(hop(1).along, 1)
-  assert.ok(Math.abs(hop(2).lift) < 1e-9)
-})
+test('smooth parte e arriva fermo', () => assert.deepEqual([smooth(-1), smooth(0.5), smooth(2)], [0, 0.5, 1]))
 
-test('la canoa parte a metà schermo e arriva quando si attiva la sosta dopo', () => {
-  const [H, length] = [900, 1400]
-  assert.equal(pickStop([300, riverFloor(451, H)], H), 0)
-  assert.equal(pickStop([300, riverFloor(449, H)], H), 1)
-  assert.equal(sailed(450, 450 + length, H), 0)
-  const top = 0.88 * H - length
-  assert.ok(Math.abs(sailed(top, 0.88 * H, H) - 1) < 1e-9)
-  assert.equal(sailed(-5000, -3600, H), 1)
-})
-
-test('un fiume più corto dello schermo non dà valori impossibili', () => assert.equal(sailed(100, 200, 900), 1))
-
-test('il punto del fiume si interpola e resta nei limiti', () => {
-  const river = [[0.7, 0], [0.3, 0.5], [0.7, 1]] as const
-  const { x, slope } = riverAt(river, 0.25)
-  assert.ok(Math.abs(x - 0.5) < 1e-9)
-  assert.ok(Math.abs(slope + 0.8) < 1e-9)
-  assert.equal(riverAt(river, -1).x, 0.7)
-  assert.ok(Math.abs(riverAt(river, 2).x - 0.7) < 1e-9)
+test('la canoa va a velocità costante lungo il fiume, anche nei tratti orizzontali', () => {
+  const river = [[0, 0], [0, 0.5], [1, 0.5], [1, 1]] as const // giù 50, di lato 100, giù 50
+  const at = (k: number) => riverAt(river, 100, 100, k)
+  assert.deepEqual([at(0).x, at(0).y], [0, 0])
+  assert.deepEqual([at(0.5).x, at(0.5).y], [50, 50])
+  assert.deepEqual([at(1).x, at(1).y], [100, 100])
+  assert.deepEqual([at(2).x, at(-1).y], [100, 0])
+  for (let k = 0.01; k <= 1; k += 0.01) assert.ok(Math.hypot(at(k).x - at(k - 0.01).x, at(k).y - at(k - 0.01).y) <= 2.0001)
 })

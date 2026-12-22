@@ -3,12 +3,13 @@
     <div class="frame mx-auto max-w-[110rem] py-20 md:py-32">
       <div class="relative">
         <!-- Sosta alla sorgente del fiume (72% della larghezza); su telefono sopra il titolo. -->
-        <div data-stop aria-hidden="true" class="h-[6.5rem] max-md:-mt-10 max-md:mb-4 md:absolute md:-bottom-14 md:left-[62%] md:h-36 md:w-1/5" />
+        <div data-stop data-exit="right" aria-hidden="true" class="-mt-10 mb-4 h-[6.5rem] md:hidden" />
+        <div data-stop aria-hidden="true" class="absolute -bottom-14 left-[62%] h-36 w-1/5 max-md:hidden" />
         <h2 class="text-title font-display font-bold" data-reveal>{{ t('experience.title') }}</h2>
       </div>
 
       <!-- Il fiume scende dalla sorgente (il primo lavoro) fino a oggi; i testi stanno sulla riva opposta alla curva. -->
-      <div data-stop="river" data-costume="explorer" class="river-wrap relative mt-10 md:mt-14">
+      <div data-stop="river" data-enter="left" data-costume="explorer" class="river-wrap relative mt-10 md:mt-14">
         <svg aria-hidden="true" class="river absolute inset-0 h-full w-full max-md:hidden" viewBox="0 0 100 100" preserveAspectRatio="none">
           <path
             d="M72 0 C72 14 28 14 28 29 C28 43 72 38 72 57 C72 76 28 72 28 90 C28 94 28 97 28 100"
@@ -48,12 +49,12 @@
 
       <div class="relative mt-16 grid gap-12 md:mt-24 md:grid-cols-[5fr_7fr] md:gap-x-16">
         <!-- Sosta sopra la foto della biblioteca; su telefono sopra il titolo. -->
-        <div data-stop data-costume="academic" aria-hidden="true" class="absolute bottom-full left-0 h-36 w-1/3 max-md:hidden" />
+        <div data-stop data-costume="academic" data-exit="left" aria-hidden="true" class="absolute bottom-full left-0 h-36 w-1/3 max-md:hidden" />
         <figure data-reveal class="m-0 overflow-hidden max-md:order-2 md:self-stretch">
           <img src="/img/library.webp" :alt="t('experience.libraryAlt')" width="1024" height="683" loading="lazy" class="drift block h-full max-h-96 w-full object-cover md:max-h-none" />
         </figure>
         <div data-reveal>
-          <div data-stop data-costume="academic" aria-hidden="true" class="mb-4 h-[6.5rem] md:hidden" />
+          <div data-stop data-costume="academic" data-exit="right" aria-hidden="true" class="mb-4 h-[6.5rem] md:hidden" />
           <h3 class="font-display text-[clamp(2rem,3.4vw,2.5rem)] font-bold leading-[1.05] tracking-[-0.03em]">{{ t('background.title') }}</h3>
           <ul class="mt-8 space-y-8">
             <li v-for="i in 2" :key="i" class="grid gap-1 md:grid-cols-[9rem_1fr] md:gap-6">

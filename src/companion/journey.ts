@@ -1,51 +1,85 @@
-// Dove sta la coppia rispetto allo scorrimento. Funzioni pure: tutte le misure sono in pixel dello schermo.
+// Il viaggio della coppia come funzione continua dello scorrimento: nessun tempo, solo posizioni.
+// Misure in pixel; `floor` è il piano d'appoggio di una sosta, dall'alto della pagina.
 
-/** Una sosta si attiva quando il suo piano d'appoggio supera questa frazione dello schermo, dall'alto. */
-const ENTER = 0.88
-/** Sopra questa frazione la camminata lungo la sosta è finita. */
-const LEAVE = 0.28
+export interface Stop {
+  floor: number
+  /** Il fiume non è un punto: comincia qui e finisce in `floor`. */
+  source?: number
+}
+/** Scorrimento a cui la coppia arriva a una sosta e quello a cui riparte. */
+export interface Stay {
+  from: number
+  to: number
+}
 
-/** La canoa parte quando la sorgente arriva a questa frazione dello schermo. */
-const SAIL = 0.5
+const ARRIVE = 0.74 // il piano d'appoggio è a questa frazione dello schermo quando arrivano...
+const DEPART = 0.34 // ...e a questa quando ripartono
+const TRIP = 0.3 // un passaggio dura almeno questa frazione di schermo
 
-const clamp01 = (n: number) => Math.min(1, Math.max(0, n))
+export const clamp01 = (n: number) => Math.min(1, Math.max(0, n))
+export const smooth = (n: number) => {
+  const c = clamp01(n)
+  return c * c * (3 - 2 * c)
+}
 
-/** Indice della sosta attiva: l'ultima già entrata dal basso. A fine pagina è sempre l'ultima. */
-export function pickStop(floors: number[], height: number, atEnd = false): number {
-  if (atEnd) return floors.length - 1
-  let i = 0
-  floors.forEach((floor, n) => {
-    if (floor <= height * ENTER) i = n
+/** Orario del viaggio: per ogni sosta, da quale a quale scorrimento ci restano. */
+export function plan(stops: readonly Stop[], height: number, end: number): Stay[] {
+  const trip = TRIP * height
+  const stays = stops.map(({ floor, source }) => ({
+    from: source === undefined ? floor - ARRIVE * height : source - 0.4 * height,
+    to: source === undefined ? floor - DEPART * height : floor - ARRIVE * height,
+  }))
+  stays.forEach((s, i) => {
+    if (i === 0) {
+      s.from = 0
+      s.to = Math.max(s.to, 0.12 * height)
+      return
+    }
+    const before = stays[i - 1]!
+    // Soste vicine: il passaggio si allarga attorno al punto di mezzo.
+    if (s.from - before.to < trip) {
+      const middle = (s.from + before.to) / 2
+      before.to = Math.max(before.from, middle - trip / 2)
+      s.from = before.to + trip
+    }
+    s.to = Math.max(s.to, s.from)
   })
-  return i
+  // L'ultima si raggiunge sempre, anche se la pagina finisce prima.
+  const last = stays[stays.length - 1]
+  if (last && stays.length > 1) {
+    last.from = Math.min(last.from, end - 0.02 * height)
+    last.to = Infinity
+    for (let i = stays.length - 2; i >= 0; i--) {
+      const s = stays[i]!
+      s.to = Math.min(s.to, stays[i + 1]!.from - 1)
+      s.from = Math.min(s.from, s.to)
+    }
+  }
+  return stays
 }
 
-/** Quanto della sosta è stato percorso (0-1) mentre sale dal fondo verso la cima dello schermo. */
-export const walked = (floor: number, height: number) => clamp01((height * ENTER - floor) / (height * (ENTER - LEAVE)))
-
-/** Avanzamento morbido e altezza dell'arco (0-1-0) di un salto, con t da 0 a 1. */
-export function hop(t: number) {
-  const c = clamp01(t)
-  return { along: c * c * (3 - 2 * c), lift: Math.sin(Math.PI * c) }
-}
-
-/** Piano d'appoggio equivalente del fiume, per pickStop: si sale in canoa quando la sorgente arriva a metà schermo. */
-export const riverFloor = (top: number, height: number) => top + height * (ENTER - SAIL)
-
-/** Quanto fiume è stato navigato (0-1): si arriva in fondo proprio quando la sosta successiva si attiva. */
-export function sailed(top: number, nextFloor: number, height: number) {
-  const span = nextFloor - top - height * (ENTER - SAIL)
-  return span > 0 ? clamp01((height * SAIL - top) / span) : 1
+/** A uno scorrimento: la sosta `at`, quanto ne è passata (`stay`, 0-1) e quanto del passaggio verso la prossima (`trip`, 0-1). */
+export function locate(stays: readonly Stay[], scroll: number) {
+  let at = 0
+  while (at < stays.length - 1 && scroll >= stays[at + 1]!.from) at++
+  const { from, to } = stays[at]!
+  const next = stays[at + 1]
+  return {
+    at,
+    stay: Number.isFinite(to) && to > from ? clamp01((scroll - from) / (to - from)) : scroll >= from ? 1 : 0,
+    trip: next && scroll > to ? clamp01((scroll - to) / (next.from - to)) : 0,
+  }
 }
 
 export type Point = readonly [x: number, y: number]
 
-/** Punto del fiume a una certa altezza, con la pendenza dx/dy. I punti sono ordinati dalla sorgente in giù. */
-export function riverAt(points: readonly Point[], y: number) {
-  let n = points.findIndex((p) => p[1] >= y)
-  n = n < 0 ? points.length - 1 : Math.max(1, n)
-  const [x0, y0] = points[n - 1]!
-  const [x1, y1] = points[n]!
-  const slope = (x1 - x0) / (y1 - y0 || 1)
-  return { x: x0 + slope * (Math.min(y1, Math.max(y0, y)) - y0), slope }
+/** Punto a una frazione (0-1) della lunghezza del fiume, in pixel, con la direzione. Così la canoa va a velocità costante anche nelle anse. */
+export function riverAt(points: readonly Point[], width: number, height: number, along: number) {
+  const legs = points.slice(1).map((p, i) => [(p[0] - points[i]![0]) * width, (p[1] - points[i]![1]) * height] as const)
+  let left = clamp01(along) * legs.reduce((sum, l) => sum + Math.hypot(...l), 0)
+  let n = 0
+  while (n < legs.length - 1 && left > Math.hypot(...legs[n]!)) left -= Math.hypot(...legs[n++]!)
+  const [dx, dy] = legs[n]!
+  const k = left / (Math.hypot(dx, dy) || 1)
+  return { x: points[n]![0] * width + dx * k, y: points[n]![1] * height + dy * k, dx, dy }
 }
