@@ -80,6 +80,10 @@
     scroll-behavior: smooth;
     scroll-padding-top: 4rem;
   }
+  /* Con Lenis attivo lo scorrimento dolce lo fa lui. */
+  html.lenis {
+    scroll-behavior: auto;
+  }
 
   body {
     margin: 0;
@@ -417,13 +421,6 @@
     }
   }
 }
-/* Lo zoom continuo solo da md in su: sul telefono pesa sullo scorrimento. */
-@media (prefers-reduced-motion: no-preference) and (min-width: 768px) {
-  .drift {
-    animation: drift 24s ease-in-out infinite alternate;
-  }
-}
-
 @keyframes in-left {
   from { transform: translateX(-60%); opacity: 0; }
   to { transform: none; opacity: 1; }
@@ -467,10 +464,6 @@
 @keyframes fade-up {
   from { opacity: 0; transform: translateY(16px); }
   to { opacity: 1; transform: none; }
-}
-@keyframes drift {
-  from { transform: scale(1.04) translateX(-1.5%); }
-  to { transform: scale(1.12) translateX(1.5%); }
 }
 
 /* Footer: la scritta del fiume sta ferma dietro il contatto, tinta appena più scura del fondo. */

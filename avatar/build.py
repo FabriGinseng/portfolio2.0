@@ -242,47 +242,48 @@ halves = lambda y, half: lambda p: np.minimum(box((-.165, y, .84), half, .32, -.
 mesh('librarian_cover', halves(-.50, (.18, .016, .16)), (-.45, -.75, .6), (.45, -.25, 1.1), COVER, book, vox=.011, keep=.05)
 mesh('librarian_pages', halves(-.472, (.165, .02, .145)), (-.45, -.75, .6), (.45, -.25, 1.1), PAPER, book, vox=.011, keep=.05)
 
-# ---------- accademico: toga, stola, tocco, pergamena ----------
-GOWN = mat('gown', '#23212e'); AMBER = mat('amber', '#ffc400'); INK = mat('ink', '#23212e')
-robe = smin(.10, grow(torso, .03), cone((0, .02, .92), (0, .03, .36), .235, .34))
-robe = smax(.02, robe, lambda p: .26 - p[..., 2])
-mesh('academic_gown', robe, (-.6, -.5, .15), (.6, .5, 1.35), GOWN, fab)
-strips = lambda p: np.maximum(np.maximum(np.abs(np.abs(p[..., 0]) - .13) - .05, .42 - p[..., 2]), p[..., 1] - .02)
-mesh('academic_stole', smax(.008, grow(robe, .014), strips), (-.3, -.5, .35), (.3, .15, 1.35), AMBER, fab)
+# ---------- accademico: toga aperta su camicia e cravatta, maniche a campana, tocco, diploma ----------
+GOWN = mat('gown', '#8c1c3a'); AMBER = mat('amber', '#ffc400'); INK = mat('ink', '#23212e')
+robe = smin(.12, grow(torso, .035), cone((0, .02, .95), (0, .03, .30), .23, .385))
+robe = smax(.02, robe, lambda p: .17 - p[..., 2])
+opening = lambda p: .012 + .15 * step(.66, 1.08, p[..., 2])  # la V sul petto
+front = lambda p: p[..., 1] + .02
+mesh('academic_gown', robe, (-.6, -.5, .1), (.6, .5, 1.35), GOWN, fab, keep=.07)
+mesh('academic_shirt', smax(.006, grow(robe, .008), lambda p: np.maximum(np.maximum(np.abs(p[..., 0]) - opening(p), .68 - p[..., 2]), front(p))), (-.3, -.5, .6), (.3, .15, 1.35), PAPER, fab, vox=.01, keep=.08)
+mesh('academic_tie', smax(.006, grow(robe, .02), lambda p: np.maximum(np.maximum(np.abs(p[..., 0]) - .034, .74 - p[..., 2]), front(p))), (-.1, -.5, .65), (.1, .1, 1.3), INK, fab, vox=.008, keep=.08)
+facing = lambda p: np.maximum(np.maximum(np.abs(np.abs(p[..., 0]) - opening(p) - .045) - .045, .185 - p[..., 2]), front(p))
+mesh('academic_stole', smax(.008, grow(robe, .022), facing), (-.4, -.5, .15), (.4, .15, 1.35), AMBER, fab, vox=.01, keep=.08)
 for s in (-1, 1):
     arm = bpy.data.objects[f'fab_arm_{"L" if s > 0 else "R"}']
-    mesh(f'academic_sleeve{s}', smin(.03, cone((s * .25, .02, 1.06), (s * .37, .0, .86), .115, .115), cone((s * .37, 0, .86), (s * .42, -.04, .72), .115, .135)), (s * .3 - .4, -.35, .5), (s * .3 + .4, .35, 1.3), GOWN, arm)
-def mortarboard(name, parent, c, r, half, shift=(0, 0, 0), k=1.0):
-    """Tocco: calotta, tavoletta di spigolo e nappa. c e' il centro della calotta."""
-    c = np.array(c) + shift; x, y, z = c; top = z + r[2] * .92
-    cap = np.minimum
-    f = lambda p: cap(smax(.02 * k, ell(c, r), lambda q: z - .10 * k - q[..., 2])(p), box((x, y, top), (half, half, .022 * k), np.pi / 4, 0, .008)(p))
-    m = half * 1.6
-    mesh(f'{name}_cap', f, c - (m, m, .2 * k), (x + m, y + m, top + .1), GOWN, parent, vox=.014 * k, keep=.06)
-    a, b = (x, y, top + .03 * k), (x + half * .75, y - half * .62, top + .03 * k)
-    e = (b[0] + .015, b[1] - .015, top - .24 * k)
-    t = lambda p: np.min([cone(a, b, .016 * k)(p), cone(b, e, .016 * k)(p), cone(e, (e[0], e[1], e[2] - .08 * k), .022 * k, .036 * k)(p)], axis=0)
-    mesh(f'{name}_tassel', t, (x - .1, y - m, top - .45 * k), (x + m, y + .1, top + .1), AMBER, parent, vox=.011 * k, keep=.08)
+    b, c = np.array((s * .37, 0, .86)), np.array((s * .428, -.048, .67))
+    d = (c - b) / np.linalg.norm(c - b)
+    bell = smin(.04, cone((s * .25, .02, 1.06), b, .118, .118), cone(b, c + d * .05, .118, .175))
+    along = lambda p, c=c, d=d: (p - c) @ d
+    lo, hi = (s * .3 - .45, -.4, .45), (s * .3 + .45, .35, 1.3)
+    mesh(f'academic_sleeve{s}', smax(.012, bell, along), lo, hi, GOWN, arm, keep=.06)
+    mesh(f'academic_cuff{s}', smax(.008, grow(bell, .012), lambda p, f=along: np.abs(f(p) + .025) - .03), lo, hi, AMBER, arm, keep=.08)
+
+def mortarboard(name, parent, head, c, top, base, half, k=1.0):
+    """Tocco: calotta che segue la testa, fascia, tavoletta di spigolo un po' inclinata, bottone e nappa di lato."""
+    x, y = c; m = half * 1.6
+    lo, hi = (x - m, y - m, base - .2 * k), (x + m, y + m, top + .2 * k)
+    fit = lambda p: np.maximum(p[..., 2] - top, base - p[..., 2])
+    board = box((x, y, top + .015 * k), (half, half, .026 * k), np.pi / 4, .10, .012 * k)
+    mesh(f'{name}_cap', lambda p: np.minimum(smax(.02 * k, head, fit)(p), board(p)), lo, hi, GOWN, parent, vox=.012 * max(k, .7), keep=.07)
+    mesh(f'{name}_band', smax(.008 * k, grow(head, .014 * k), lambda p: np.abs(p[..., 2] - base - .035 * k) - .035 * k), lo, hi, AMBER, parent, vox=.012 * max(k, .7), keep=.07)
+    z = top + .05 * k
+    a, b = (x, y, z), (x + half * .98, y - half * .30, z - .01 * k)
+    e = (b[0] + .02 * k, b[1] - .02 * k, top - .30 * k)
+    parts = [ell(a, (.05 * k, .05 * k, .03 * k)), cone(a, b, .018 * k), cone(b, e, .018 * k), cone(e, (e[0], e[1], e[2] - .12 * k), .028 * k, .046 * k)]
+    mesh(f'{name}_tassel', lambda p: np.min([f(p) for f in parts], axis=0), (x - .15, y - m, base - .45 * k), (x + m, y + .2, top + .2), AMBER, parent, vox=.011 * max(k, .6), keep=.09)
 hat2 = empty('academic_hat', (0, .02, 2.16), fh)
-mortarboard('academic', hat2, (0, .02, 2.17), (.50, .485, .36), .48)
-scroll = empty('academic_scroll', (0, -.52, .86), fab)
-sheet = box((0, -.52, .86), (.36, .012, .23), r=.006)
-rolls = [cone((s * .37, -.52, .62), (s * .37, -.52, 1.10), .035) for s in (-1, 1)]
-mesh('academic_sheet', lambda p: np.min([sheet(p), rolls[0](p), rolls[1](p)], axis=0), (-.45, -.6, .55), (.45, -.45, 1.17), PAPER, scroll, vox=.011, keep=.06)
-def lettering(name, body, c, size, m, parent):
-    cu = bpy.data.curves.new(name, 'FONT')
-    cu.body, cu.size, cu.extrude, cu.offset, cu.resolution_u = body, size, .008, .012, 3
-    cu.align_x, cu.align_y = 'CENTER', 'CENTER'
-    o = bpy.data.objects.new(name + '_tmp', cu); bpy.context.scene.collection.objects.link(o)
-    bpy.context.view_layer.update()
-    me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
-    bpy.data.objects.remove(o)
-    off = np.array(c) - np.array(parent['world'])
-    for v in me.vertices:
-        x, y, z = v.co; v.co = (x + off[0], -z + off[1], y + off[2])
-    me.materials.clear(); me.materials.append(m)
-    o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o); o.parent = parent
-lettering('academic_grade', '108', (0, -.545, .86), .36, INK, scroll)
+mortarboard('academic', hat2, grow(skull, .065), (0, .02), 2.37, 2.09, .47)
+
+# diploma arrotolato, stretto nella mano sinistra: si muove con il braccio
+scroll = empty('academic_scroll', (.445, -.065, .58), bpy.data.objects['fab_arm_L'])
+hc, ax = np.array((.445, -.10, .575)), np.array((.93, 0, .37))
+mesh('academic_sheet', smax(.01, cone(hc - ax * .4, hc + ax * .4, .062), lambda p: np.abs((p - hc) @ ax) - .27), (.05, -.3, .3), (.85, .1, .85), PAPER, scroll, vox=.01, keep=.08)
+mesh('academic_ribbon', smax(.008, cone(hc - ax * .4, hc + ax * .4, .074), lambda p: np.abs(np.abs((p - hc) @ ax) - .13) - .028), (.05, -.3, .3), (.85, .1, .85), mat('ribbon', '#e5483a'), scroll, vox=.01, keep=.08)
 
 # ========== CODY ==========
 CX = -1.02
@@ -336,7 +337,7 @@ for s in (-1, 1):
     cm(f'cody_earm{s}', ear, (s * .35 - .32, -.35, hz - .1), (s * .35 + .32, .15, hz + .45), INNER, er, vox=.01)
 
 chat = empty('academic_codyhat', (CX, -.14, hz + .24), ch)
-mortarboard('academic_cody', chat, (0, -.15, hz + .19), (.20, .19, .17), .23, (CX, 0, 0), .55)
+mortarboard('academic_cody', chat, C(grow(dskull, .02)), (CX, -.15), hz + .30, hz + .20, .25, .6)
 
 # Coordinate arrotondate a 1/1024: invisibile a schermo, ma il file si comprime molto di piu.
 bpy.context.view_layer.update()

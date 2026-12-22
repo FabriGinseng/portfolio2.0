@@ -12,7 +12,7 @@ Fabrizio vuole una versione di sé e del suo cane che accompagni chi scorre la p
 
 ## Da evitare
 - Coprire testi, link o pulsanti.
-- Bloccare o rallentare lo scorrimento, o prenderne il controllo.
+- Bloccare lo scorrimento. Rivisto il 22 dicembre: Lenis addolcisce la rotella, così pagina e coppia si muovono nello stesso fotogramma. Sul touch e con «riduci movimento» lo scorrimento resta quello del dispositivo.
 - Mettere informazioni solo nei personaggi: sono decorazione.
 
 ## Scene (approvate)
@@ -22,7 +22,7 @@ Fabrizio vuole una versione di sé e del suo cane che accompagni chi scorre la p
 | Chi sono | sulla foto di Fabrizio, poi sotto le foto | i vestiti di sempre | cammina; Cody annusa la sua foto |
 | Progetti | sul dorso che sporge | bibliotecario: occhiali, maglione chiaro, libro | legge; Cody dorme. Se si apre un libro, alza lo sguardo |
 | Esperienza | in canoa sul fiume | esploratore: cappello, pagaia | pagaia seguendo le curve; Cody a prua |
-| Formazione | sopra la foto della biblioteca | accademico: toga, tocco, pergamena «108» | mostra la pergamena; Cody con un tocco piccolo |
+| Formazione | sopra la libreria disegnata e animata (`Bookcase.vue`) | accademico: toga bordeaux aperta su camicia e cravatta, tocco, diploma arrotolato | alza il diploma; Cody con un tocco piccolo |
 | Contatti | vicino alla mail | i vestiti di sempre | si siede e saluta; Cody seduto |
 
 ## Approcci per il movimento
@@ -35,7 +35,7 @@ Fabrizio vuole una versione di sé e del suo cane che accompagni chi scorre la p
 - **Animazioni:** nel codice, ruotando testa, braccia, gambe, coda e zampe attorno ai loro perni, come nella prova. Nessuno scheletro.
 - **Pagina:** un componente `Companion.vue` con un riquadro 3D piccolo, fisso sullo schermo, che si sposta. Non un 3D a tutto schermo: costa molto meno a telefoni e batterie.
 - **Punti di sosta:** ogni sezione contiene un segnaposto vuoto (`data-stop`) che riserva lo spazio. Una funzione pura riceve posizione dello scorrimento e soste, e restituisce scena, posizione e avanzamento. È la parte che si testa.
-- **Passaggi:** tutto il viaggio è una funzione continua dello scorrimento (chiesto da Fabrizio): chi si ferma a metà li ferma a metà, chi risale li fa tornare. Tra soste vicine fanno un arco con una giravolta e cambiano costume a metà; dove passerebbero a lungo sopra ai testi escono dal bordo e rientrano più sotto (`data-exit`, `data-enter`).
+- **Passaggi:** tutto il viaggio è una funzione continua dello scorrimento (chiesto da Fabrizio): chi si ferma a metà li ferma a metà, chi risale li fa tornare. Tra soste vicine fanno un salto ad arco. Il cambio d'abito è a tempo e tutto insieme, mentre sono nascosti: cappello di paglia e canoa esistono solo sul fiume, e nessuna posizione di scorrimento li lascia a metà o di spalle; dove passerebbero a lungo sopra ai testi escono dal bordo e rientrano più sotto (`data-exit`, `data-enter`).
 - **Fiume:** la canoa segue lo stesso tracciato SVG disegnato in `Experience.vue`, letto dal browser. Se il fiume cambia, la canoa lo segue.
 - **Interazione:** le teste guardano il puntatore. Un clic o un tocco su di loro li fa saltare, solo quando sono fermi a una sosta; durante i passaggi i clic vanno alla pagina.
 

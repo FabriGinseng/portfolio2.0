@@ -27,7 +27,6 @@
       </div>
       <p class="frame relative mx-auto mt-6 flex max-w-[110rem] flex-col gap-2 text-sm md:flex-row md:justify-between">
         <span>© {{ year }} Antonio Fabrizio Fiume. {{ t('footer.rights') }}</span>
-        <span class="max-w-[60ch] md:text-right">{{ t('footer.credits') }}</span>
       </p>
     </div>
   </footer>

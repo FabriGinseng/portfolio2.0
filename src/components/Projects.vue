@@ -36,7 +36,7 @@
     </div>
 
     <!-- Il libro aperto. Il div interno riempie il dialog: un clic sul dialog stesso è un clic sullo sfondo. -->
-    <dialog
+    <dialog data-lenis-prevent
       ref="dlg"
       class="book-dialog m-auto w-[min(92vw,70rem)] max-w-none bg-transparent p-0 backdrop:bg-black/70"
       :aria-label="current?.title"

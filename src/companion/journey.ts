@@ -13,7 +13,7 @@ export interface Stay {
 }
 
 const ARRIVE = 0.74 // il piano d'appoggio è a questa frazione dello schermo quando arrivano...
-const DEPART = 0.34 // ...e a questa quando ripartono
+const DEPART = 0.28 // ...e a questa quando ripartono
 const TRIP = 0.3 // un passaggio dura almeno questa frazione di schermo
 
 export const clamp01 = (n: number) => Math.min(1, Math.max(0, n))
