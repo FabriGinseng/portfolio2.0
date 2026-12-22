@@ -1,6 +1,6 @@
 # Fabrizio e Cody, compagni di viaggio
 
-Stato: in attesa di approvazione. Parte dalla prova in `spike/avatar/` (aspetto dei personaggi approvato).
+Stato: approvato il 22 dicembre 2026. Passo 1 (viaggio) fatto. Parte dalla prova in `spike/avatar/` (aspetto dei personaggi approvato).
 
 ## Perché
 Fabrizio vuole una versione di sé e del suo cane che accompagni chi scorre la pagina e cambi mestiere a ogni sezione. Il sito usa già libri e un fiume: i personaggi danno vita a quei due giochi.
@@ -19,10 +19,10 @@ Fabrizio vuole una versione di sé e del suo cane che accompagni chi scorre la p
 | Sezione | Dove | Costume | Gesto |
 |---|---|---|---|
 | Presentazione | sul dorso rosa, il più basso, tra il verde e l'ambra | i vestiti di sempre | saluta; Cody scodinzola |
-| Chi sono | sotto le foto | i vestiti di sempre | cammina; Cody annusa la sua foto |
-| Progetti | sul piano dello scaffale | bibliotecario: occhiali, maglione chiaro, libro | legge; Cody dorme. Se si apre un libro, alza lo sguardo |
+| Chi sono | sulla foto di Fabrizio, poi sotto le foto | i vestiti di sempre | cammina; Cody annusa la sua foto |
+| Progetti | sul dorso che sporge | bibliotecario: occhiali, maglione chiaro, libro | legge; Cody dorme. Se si apre un libro, alza lo sguardo |
 | Esperienza | in canoa sul fiume | esploratore: cappello, pagaia | pagaia seguendo le curve; Cody a prua |
-| Formazione | accanto alla foto della biblioteca | accademico: toga, tocco, pergamena «108» | mostra la pergamena; Cody con un tocco piccolo |
+| Formazione | sopra la foto della biblioteca | accademico: toga, tocco, pergamena «108» | mostra la pergamena; Cody con un tocco piccolo |
 | Contatti | vicino alla mail | i vestiti di sempre | si siede e saluta; Cody seduto |
 
 ## Approcci per il movimento
@@ -49,6 +49,9 @@ Fabrizio vuole una versione di sé e del suo cane che accompagni chi scorre la p
 - Modello con i costumi: massimo 400 KB compressi (la prova ne pesa circa 690, va semplificata).
 - Tutto si scarica dopo che la pagina è pronta. Il codice di oggi cresce solo del necessario per avviarlo.
 - Il disegno si ferma quando la scheda è nascosta o la coppia è fuori dallo schermo.
+
+## Barra di caricamento (chiesta da Fabrizio)
+Se il caricamento dura più di 400 ms, il dorso rosa della Presentazione si riempie dal basso; quando è pieno la coppia ci atterra sopra. Non blocca la pagina.
 
 ## Quando il 3D non c'è
 Con «riduci movimento» attivo, senza WebGL, con il risparmio dati o se il modello non si carica, ogni sosta mostra un'immagine ferma della stessa scena, ricavata dal modello. La pagina non dipende mai dal 3D.

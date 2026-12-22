@@ -4,9 +4,9 @@
     <div data-field class="field" style="background: var(--f-shelf); color: var(--f-shelf-ink); --f-ink: var(--f-shelf-ink)">
      <div class="frame mx-auto max-w-[110rem] pb-20 pt-20 md:pb-28 md:pt-28">
       <h2 class="text-title font-display font-bold" data-reveal>{{ t('projects.title') }}</h2>
-      <p class="mt-6 text-lg" data-reveal>{{ t('projects.shelf') }}</p>
+      <p class="mt-6 text-lg max-md:pr-24" data-reveal>{{ t('projects.shelf') }}</p>
       <!-- Telefono: una pila di libri, una barra per progetto; da md in su i dorsi stanno in piedi sullo scaffale. -->
-      <ul class="mt-10 flex flex-col gap-[6px] md:h-[36rem] md:flex-row md:items-end md:gap-2">
+      <ul class="relative mt-10 flex flex-col gap-[6px] md:h-[36rem] md:flex-row md:items-end md:gap-2">
         <li
           v-for="(project, i) in projects"
           :key="project.id"
@@ -14,6 +14,9 @@
           class="shelf-item group relative md:h-[var(--h)] md:min-w-0 md:flex-1 md:basis-0"
           :style="{ '--d': `${i * 80}ms`, '--h': `${heights[i % heights.length]}%` }"
         >
+          <!-- Sosta dei personaggi: sul dorso che sporge, così non coprono i titoli vicini; su telefono in cima alla pila. -->
+          <div v-if="i === perch" data-stop aria-hidden="true" class="absolute inset-x-0 bottom-full h-36 max-md:hidden" />
+          <div v-if="i === 0" data-stop aria-hidden="true" class="absolute bottom-full right-0 h-[6.5rem] w-24 md:hidden" />
           <button
             type="button"
             aria-haspopup="dialog"
@@ -88,6 +91,9 @@ import { projects } from '@/data/projects'
 const { t, locale } = useI18n()
 const lang = computed(() => (locale.value === 'it' ? 'it' : 'en'))
 const heights = [100, 84, 94, 78, 90, 72, 98, 86]
+// L'ultimo dorso più alto di entrambi i vicini.
+const tall = (i: number) => (i < projects.length ? heights[i % heights.length]! : 0)
+const perch = projects.reduce((best, _, i) => (i > 0 && tall(i) > tall(i - 1) && tall(i) > tall(i + 1) ? i : best), 0)
 const colors = ['var(--s-blue)', 'var(--s-orange)', 'var(--s-green)', 'var(--s-pink)', 'var(--s-amber)', 'var(--s-violet)', 'var(--s-cyan)', 'var(--s-coral)']
 
 const dlg = ref<HTMLDialogElement>()
