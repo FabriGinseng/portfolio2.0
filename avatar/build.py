@@ -47,6 +47,18 @@ def smax(k, a, b):
 def grow(f, t):
     return lambda p: f(p) - t
 
+def box(c, half, turn=0.0, lean=0.0, r=.012):
+    """Scatola smussata: turn gira attorno a z, lean la inclina attorno a x."""
+    c, half = np.array(c), np.array(half) - r
+    ct, st, cl, sl = np.cos(turn), np.sin(turn), np.cos(lean), np.sin(lean)
+    def f(p):
+        q = p - c
+        y, z = cl * q[..., 1] + sl * q[..., 2], -sl * q[..., 1] + cl * q[..., 2]
+        x, y = ct * q[..., 0] + st * y, -st * q[..., 0] + ct * y
+        d = np.abs(np.stack([x, y, z], -1)) - half
+        return np.linalg.norm(np.maximum(d, 0), axis=-1) + np.minimum(d.max(-1), 0) - r
+    return f
+
 def step(a, b, x):
     t = np.clip((x - a) / (b - a), 0, 1)
     return t * t * (3 - 2 * t)
@@ -209,6 +221,69 @@ mesh('canoe_hull', hull, (-.6, -1.5, -.05), (.6, 1.5, .7), HULL, canoe, vox=.014
 for y in (-.02, .72):
     mesh(f'canoe_seat{y}', smax(.01, ell((0, y, .24), (.40, .09, .03)), lambda p: np.abs(p[..., 0]) - .36), (-.5, y - .15, .15), (.5, y + .15, .33), WOOD, canoe, vox=.012)
 
+# ---------- bibliotecario: maglione, occhiali, libro ----------
+WOOL = mat('wool', '#f3e4c3'); FRAME = mat('frame', '#15151b', .4); COVER = mat('cover', '#0f9d58'); PAPER = mat('paper', '#fffaf0')
+mesh('librarian_sweater', smax(.03, grow(torso, .02), lambda p: .55 - p[..., 2]), (-.5, -.4, .45), (.5, .4, 1.35), WOOL, fab)
+for s in (-1, 1):
+    arm = bpy.data.objects[f'fab_arm_{"L" if s > 0 else "R"}']
+    mesh(f'librarian_sleeve{s}', smin(.03, cone((s * .25, .02, 1.06), (s * .37, .0, .86), .112, .10), cone((s * .37, 0, .86), (s * .43, -.05, .67), .10, .082)), (s * .3 - .35, -.3, .5), (s * .3 + .35, .3, 1.3), WOOL, arm)
+glasses = empty('librarian_glasses', (0, -.45, 1.775), fh)
+rims = []
+for s in (-1, 1):
+    ey = surf(skull, s * .185, 1.775) - .035
+    rims.append(ring((s * .185, ey, 1.775), (-s * .28, 1, 0), .112, .016))
+    q = [(s * x, surf(skull, s * x, 1.79) - .012, 1.79) for x in (.29, .35, .41, .455)]
+    rims += [cone(a, b, .013) for a, b in zip(q, q[1:])]
+ny = surf(face, 0, 1.79) - .008
+rims.append(cone((-.08, ny, 1.79), (.08, ny, 1.79), .014))
+mesh('librarian_frame', lambda p: np.min([f(p) for f in rims], axis=0), (-.55, -.65, 1.62), (.55, .1, 1.94), FRAME, glasses, vox=.009, keep=.15)
+book = empty('librarian_book', (0, -.50, .84), fab)
+halves = lambda y, half: lambda p: np.minimum(box((-.165, y, .84), half, .32, -.35)(p), box((.165, y, .84), half, -.32, -.35)(p))
+mesh('librarian_cover', halves(-.50, (.18, .016, .16)), (-.45, -.75, .6), (.45, -.25, 1.1), COVER, book, vox=.011, keep=.05)
+mesh('librarian_pages', halves(-.472, (.165, .02, .145)), (-.45, -.75, .6), (.45, -.25, 1.1), PAPER, book, vox=.011, keep=.05)
+
+# ---------- accademico: toga, stola, tocco, pergamena ----------
+GOWN = mat('gown', '#23212e'); AMBER = mat('amber', '#ffc400'); INK = mat('ink', '#23212e')
+robe = smin(.10, grow(torso, .03), cone((0, .02, .92), (0, .03, .36), .235, .34))
+robe = smax(.02, robe, lambda p: .26 - p[..., 2])
+mesh('academic_gown', robe, (-.6, -.5, .15), (.6, .5, 1.35), GOWN, fab)
+strips = lambda p: np.maximum(np.maximum(np.abs(np.abs(p[..., 0]) - .13) - .05, .42 - p[..., 2]), p[..., 1] - .02)
+mesh('academic_stole', smax(.008, grow(robe, .014), strips), (-.3, -.5, .35), (.3, .15, 1.35), AMBER, fab)
+for s in (-1, 1):
+    arm = bpy.data.objects[f'fab_arm_{"L" if s > 0 else "R"}']
+    mesh(f'academic_sleeve{s}', smin(.03, cone((s * .25, .02, 1.06), (s * .37, .0, .86), .115, .115), cone((s * .37, 0, .86), (s * .42, -.04, .72), .115, .135)), (s * .3 - .4, -.35, .5), (s * .3 + .4, .35, 1.3), GOWN, arm)
+def mortarboard(name, parent, c, r, half, shift=(0, 0, 0), k=1.0):
+    """Tocco: calotta, tavoletta di spigolo e nappa. c e' il centro della calotta."""
+    c = np.array(c) + shift; x, y, z = c; top = z + r[2] * .92
+    cap = np.minimum
+    f = lambda p: cap(smax(.02 * k, ell(c, r), lambda q: z - .10 * k - q[..., 2])(p), box((x, y, top), (half, half, .022 * k), np.pi / 4, 0, .008)(p))
+    m = half * 1.6
+    mesh(f'{name}_cap', f, c - (m, m, .2 * k), (x + m, y + m, top + .1), GOWN, parent, vox=.014 * k, keep=.06)
+    a, b = (x, y, top + .03 * k), (x + half * .75, y - half * .62, top + .03 * k)
+    e = (b[0] + .015, b[1] - .015, top - .24 * k)
+    t = lambda p: np.min([cone(a, b, .016 * k)(p), cone(b, e, .016 * k)(p), cone(e, (e[0], e[1], e[2] - .08 * k), .022 * k, .036 * k)(p)], axis=0)
+    mesh(f'{name}_tassel', t, (x - .1, y - m, top - .45 * k), (x + m, y + .1, top + .1), AMBER, parent, vox=.011 * k, keep=.08)
+hat2 = empty('academic_hat', (0, .02, 2.16), fh)
+mortarboard('academic', hat2, (0, .02, 2.17), (.50, .485, .36), .48)
+scroll = empty('academic_scroll', (0, -.52, .86), fab)
+sheet = box((0, -.52, .86), (.36, .012, .23), r=.006)
+rolls = [cone((s * .37, -.52, .62), (s * .37, -.52, 1.10), .035) for s in (-1, 1)]
+mesh('academic_sheet', lambda p: np.min([sheet(p), rolls[0](p), rolls[1](p)], axis=0), (-.45, -.6, .55), (.45, -.45, 1.17), PAPER, scroll, vox=.011, keep=.06)
+def lettering(name, body, c, size, m, parent):
+    cu = bpy.data.curves.new(name, 'FONT')
+    cu.body, cu.size, cu.extrude, cu.offset, cu.resolution_u = body, size, .008, .012, 3
+    cu.align_x, cu.align_y = 'CENTER', 'CENTER'
+    o = bpy.data.objects.new(name + '_tmp', cu); bpy.context.scene.collection.objects.link(o)
+    bpy.context.view_layer.update()
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(o)
+    off = np.array(c) - np.array(parent['world'])
+    for v in me.vertices:
+        x, y, z = v.co; v.co = (x + off[0], -z + off[1], y + off[2])
+    me.materials.clear(); me.materials.append(m)
+    o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o); o.parent = parent
+lettering('academic_grade', '108', (0, -.545, .86), .36, INK, scroll)
+
 # ========== CODY ==========
 CX = -1.02
 cody = empty('cody', (CX, 0, 0))
@@ -249,16 +324,29 @@ for s in (-1, 1):
     ex, ez = s * .155, hz + .035
     ey = surf(dhead, ex, ez)
     e = empty(f'cody_eye_{"L" if s > 0 else "R"}', (CX + ex, ey, ez), ch)
-    box = ((ex - .1, ey - .08, ez - .1), (ex + .1, ey + .08, ez + .1))
-    cm(f'cody_iris{s}', ell((ex, ey + .008, ez), (.056, .030, .060)), *box, BROWN, e, vox=.005)
-    cm(f'cody_pupil{s}', ell((ex, ey - .008, ez), (.040, .022, .044)), *box, EYE, e, vox=.005)
-    cm(f'cody_glint{s}', ell((ex + .016, ey - .028, ez + .020), (.013, .009, .014)), *box, GLINT, e, vox=.003, keep=.3)
+    near = ((ex - .1, ey - .08, ez - .1), (ex + .1, ey + .08, ez + .1))
+    cm(f'cody_iris{s}', ell((ex, ey + .008, ez), (.056, .030, .060)), *near, BROWN, e, vox=.005)
+    cm(f'cody_pupil{s}', ell((ex, ey - .008, ez), (.040, .022, .044)), *near, EYE, e, vox=.005)
+    cm(f'cody_glint{s}', ell((ex + .016, ey - .028, ez + .020), (.013, .009, .014)), *near, GLINT, e, vox=.003, keep=.3)
     # orecchio: esce di lato e si piega in giu
     n = 'L' if s > 0 else 'R'
     er = empty(f'cody_ear_{n}', (CX + s * .24, -.08, hz + .20), ch)
     fl = (1, 1.9, 1)
     ear = smin(.05, cone((s * .23, -.10, hz + .17), (s * .335, -.12, hz + .19), .10, .10, fl), cone((s * .335, -.12, hz + .19), (s * .435, -.20, hz - .02), .10, .030, fl))
     cm(f'cody_earm{s}', ear, (s * .35 - .32, -.35, hz - .1), (s * .35 + .32, .15, hz + .45), INNER, er, vox=.01)
+
+chat = empty('academic_codyhat', (CX, -.14, hz + .24), ch)
+mortarboard('academic_cody', chat, (0, -.15, hz + .19), (.20, .19, .17), .23, (CX, 0, 0), .55)
+
+# Coordinate arrotondate a 1/1024: invisibile a schermo, ma il file si comprime molto di piu.
+bpy.context.view_layer.update()
+graph = bpy.context.evaluated_depsgraph_get()
+for o in [o for o in bpy.data.objects if o.type == 'MESH']:
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(graph))
+    co = np.empty(len(me.vertices) * 3, np.float32)
+    me.vertices.foreach_get('co', co)
+    me.vertices.foreach_set('co', np.round(co * 1024) / 1024)
+    o.modifiers.clear(); o.data = me
 
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_apply=True, export_yup=True, export_normals=False)
 tris = sum(len(o.evaluated_get(bpy.context.evaluated_depsgraph_get()).data.loop_triangles) or len(o.evaluated_get(bpy.context.evaluated_depsgraph_get()).data.polygons) for o in bpy.data.objects if o.type == 'MESH')

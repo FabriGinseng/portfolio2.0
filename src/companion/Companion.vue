@@ -74,6 +74,7 @@ async function start(box: HTMLDivElement, el: HTMLCanvasElement) {
   const fab = n('fab')
   const cody = n('cody')
   const heads = [n('fab_head'), n('cody_head')]
+  const headY = heads[1]!.position.y
   const eyes = [n('fab_eye_L'), n('fab_eye_R'), n('cody_eye_L'), n('cody_eye_R')]
   const arms = { l: n('fab_arm_L'), r: n('fab_arm_R') }
   // Gambe con la fase del passo: Cody muove insieme le zampe in diagonale.
@@ -83,14 +84,20 @@ async function start(box: HTMLDivElement, el: HTMLCanvasElement) {
   const canoe = n('canoe')
   const paddle = n('paddle')
   // Costumi: cosa compare e cosa si nasconde. Senza costume restano i vestiti di sempre.
+  const shirt = [n('fab_tee'), n('fab_sleeve1'), n('fab_sleeve-1')]
   const wardrobe: Record<string, { on: Object3D[]; off: Object3D[] }> = {
     explorer: { on: [n('explorer_hat')], off: [n('fab_quiff')] },
+    librarian: { on: ['sweater', 'sleeve1', 'sleeve-1', 'glasses', 'book'].map((x) => n(`librarian_${x}`)), off: shirt },
+    academic: { on: ['gown', 'stole', 'sleeve1', 'sleeve-1', 'hat', 'scroll', 'codyhat'].map((x) => n(`academic_${x}`)), off: [n('fab_quiff'), ...shirt] },
   }
   const wear = (name = '') => {
-    for (const [key, { on, off }] of Object.entries(wardrobe)) {
-      on.forEach((o) => (o.visible = key === name))
-      off.forEach((o) => (o.visible = key !== name))
+    // Prima si torna ai vestiti di sempre: due costumi possono nascondere lo stesso pezzo.
+    for (const { on, off } of Object.values(wardrobe)) {
+      on.forEach((o) => (o.visible = false))
+      off.forEach((o) => (o.visible = true))
     }
+    wardrobe[name]?.on.forEach((o) => (o.visible = true))
+    wardrobe[name]?.off.forEach((o) => (o.visible = false))
   }
 
   // Schiuma attorno allo scafo.
@@ -125,6 +132,9 @@ async function start(box: HTMLDivElement, el: HTMLCanvasElement) {
   let phase = 0
   let turn = 0
   let wave = 0
+  let hold = 0 // regge il libro o la pergamena
+  let read = 0 // sguardo sulla pagina
+  let sleep = 0 // Cody accucciato
   let last = performance.now()
 
   const listen = <K extends keyof DocumentEventMap>(type: K, fn: (e: DocumentEventMap[K]) => void) => {
@@ -232,6 +242,12 @@ async function start(box: HTMLDivElement, el: HTMLCanvasElement) {
     turn += ((Math.abs(pace) > 0.12 ? Math.sign(pace) * 1.05 : 0) - turn) * 0.14
     const waving = !jump && stride < 0.15 && 'wave' in s.dataset
     wave += ((waving ? 1 : 0) - wave) * 0.12
+    const costume = jump ? '' : s.dataset.costume
+    const ease = still.matches ? 1 : 0.1
+    hold += (Number(costume === 'librarian' || costume === 'academic') - hold) * ease
+    sleep += (Number(costume === 'librarian') - sleep) * ease
+    // Se si apre un progetto, alza lo sguardo dal libro.
+    read += (Number(costume === 'librarian' && !document.querySelector('dialog[open]')) - read) * ease
 
     fab.rotation.y = turn + spin
     cody.rotation.y = turn + spin
@@ -254,27 +270,33 @@ async function start(box: HTMLDivElement, el: HTMLCanvasElement) {
     paddle.rotation.set(0, Math.cos(phase) * 0.3, row * 0.55)
 
     legs.forEach((l, i) => (l.rotation.x = mix((i ? -1 : 1) * swing - lift * 0.7, -1.45)))
-    paws.forEach((l, i) => (l.rotation.x = mix((i < 2 ? 1 : -1) * swing + (i % 2 ? 1 : -1) * lift * 0.8, 0)))
+    paws.forEach((l, i) => (l.rotation.x = mix((i < 2 ? 1 : -1) * swing + (i % 2 ? 1 : -1) * lift * 0.8, 0) * (1 - sleep) - 1.45 * sleep))
     fab.position.y = mix(Math.abs(Math.sin(phase)) * 0.05 * stride, -0.34)
-    cody.position.y = mix(Math.abs(Math.cos(phase)) * 0.04 * stride, 0.06)
-    arms.r.rotation.x = mix(swing * 0.9, -1.15 + row * 0.4)
-    arms.l.rotation.x = mix(-swing * 0.9, -1.15 - row * 0.4)
+    cody.position.y = mix(Math.abs(Math.cos(phase)) * 0.04 * stride, 0.06) - 0.28 * sleep
+    arms.r.rotation.x = mix(swing * 0.9 * (1 - hold) - 1.05 * hold, -1.15 + row * 0.4)
+    arms.l.rotation.x = mix(-swing * 0.9 * (1 - hold) - 1.05 * hold, -1.15 - row * 0.4)
     arms.r.rotation.z = -lift * 1.6 * (1 - board)
     arms.l.rotation.z = lift * 1.6 * (1 - board) * (1 - wave) + wave * (2.25 + (still.matches ? 0 : Math.sin(t * 7) * 0.22))
 
     // Le teste guardano il puntatore, meno il corpo che è già girato.
     const lookX = Math.max(-1, Math.min(1, (pointer.x - (pos.x + origin.left)) / 500))
     const lookY = Math.max(-1, Math.min(1, (pointer.y - (y - pos.px * 1.8)) / 500))
-    const mouse = pointer.x || pointer.y ? 1 : 0
+    const awake = [1 - read * 0.75, 1 - sleep].map((a) => (pointer.x || pointer.y ? a : 0))
+    const bow = [read * 0.3, sleep * 0.3]
+    heads[1]!.position.y = headY - 0.17 * sleep
     heads.forEach((h, i) => {
+      const mouse = awake[i]!
       h.rotation.y += (mouse * lookX * 0.55 - turn * 0.35 - yaw * board * 0.45 - h.rotation.y) * 0.08
-      h.rotation.x += (mouse * lookY * 0.25 - h.rotation.x) * 0.08
-      h.rotation.z = still.matches ? 0 : Math.sin(t * 1.1 + i) * 0.03
+      h.rotation.x += (mouse * lookY * 0.25 + bow[i]! - h.rotation.x) * 0.08
+      h.rotation.z = still.matches ? 0 : Math.sin(t * 1.1 + i) * 0.03 * (i ? 1 - sleep : 1)
     })
     if (!still.matches) {
-      tail.rotation.y = Math.sin(t * 9) * 0.45
-      eyes.forEach((e, i) => (e.scale.y = (t + (i > 1 ? 1.3 : 0)) % 4.2 < 0.14 ? 0.1 : 1))
+      tail.rotation.y = Math.sin(t * 9) * 0.45 * (1 - sleep * 0.9)
     }
+    eyes.forEach((e, i) => {
+      const blink = !still.matches && (t + (i > 1 ? 1.3 : 0)) % 4.2 < 0.14
+      e.scale.y = blink || (i > 1 && sleep > 0.6) ? 0.1 : 1
+    })
 
     ground.material.opacity += ((!jump && 'ground' in s.dataset ? 0.16 : 0) - ground.material.opacity) * 0.15
     ground.scale.set(pos.px * 0.95, pos.px * 0.1, 1)
