@@ -1,6 +1,6 @@
 # Fabrizio e Cody, compagni di viaggio
 
-Stato: approvato il 22 dicembre 2026. Passo 1 (viaggio) fatto. Parte dalla prova in `spike/avatar/` (aspetto dei personaggi approvato).
+Stato: approvato il 22 dicembre 2026. Passi 1 (viaggio) e 2 (canoa) fatti. Parte dalla prova in `spike/avatar/` (aspetto dei personaggi approvato).
 
 ## Perché
 Fabrizio vuole una versione di sé e del suo cane che accompagni chi scorre la pagina e cambi mestiere a ogni sezione. Il sito usa già libri e un fiume: i personaggi danno vita a quei due giochi.

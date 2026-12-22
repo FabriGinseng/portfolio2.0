@@ -130,7 +130,9 @@ locks = []
 for x0, dx, z1, r0 in [(-.30, -.07, 2.29, .10), (-.17, -.10, 2.39, .115), (.00, -.12, 2.43, .125), (.16, -.10, 2.39, .115), (.30, -.04, 2.28, .095)]:
     a, b, c = (x0, -.36, 2.13), (x0 + dx, -.36, z1 - .05), (x0 + dx * 2.2, -.02, z1 - .02)
     locks += [cone(a, b, r0 * .9, r0 * .82), cone(b, c, r0 * .82, r0 * .55)]
-mesh('fab_hair', smin(.05, shell, ell((-.02, -.02, 2.17), (.40, .38, .20)), *locks), (-.7, -.7, 1.4), (.7, .7, 2.7), HAIR, fh)
+mesh('fab_hair', shell, (-.7, -.7, 1.4), (.7, .7, 2.5), HAIR, fh)
+# il ciuffo sta a parte: sotto un cappello si nasconde
+mesh('fab_quiff', smin(.05, ell((-.02, -.02, 2.17), (.40, .38, .20)), *locks), (-.7, -.7, 1.8), (.7, .7, 2.7), HAIR, fh)
 
 # barba corta: segue la mascella, sale alle basette, baffi sotto il naso
 def beard_top(p):
@@ -178,6 +180,34 @@ for s in (-1, 1):
     mesh(f'fab_sleeve{s}', cone((s * .25, .02, 1.06), (s * .37, .0, .86), .10, .115), (s * .3 - .3, -.3, .6), (s * .3 + .3, .3, 1.3), TEE, arm)
     hand = smin(.03, cone((s * .37, 0, .86), (s * .43, -.05, .66), .07, .058), ell((s * .445, -.065, .58), (.075, .07, .09)), cone((s * .43, -.10, .60), (s * .40, -.145, .56), .03, .026))
     mesh(f'fab_hand{s}', hand, (s * .42 - .25, -.3, .4), (s * .42 + .25, .25, 1.0), SKIN, arm)
+
+# ---------- esploratore: cappello, pagaia, canoa ----------
+KHAKI = mat('khaki', '#d9b872'); BAND = mat('band', '#7a4a2a'); HULL = mat('hull', '#e5483a'); WOOD = mat('wood', '#f0c98a')
+hat = empty('explorer_hat', (0, .02, 2.16), fh)
+crown = smax(.04, ell((0, .02, 2.17), (.505, .49, .42)), lambda p: 2.14 - p[..., 2])
+def brim(p):  # tesa piegata: ai lati sale, davanti scende
+    q = p.copy(); q[..., 2] = p[..., 2] - .16 * p[..., 0] ** 2 + .07 * p[..., 1] ** 2
+    return ell((0, .0, 2.15), (.76, .74, .045))(q)
+mesh('explorer_crown', smin(.05, crown, brim), (-.9, -.9, 1.95), (.9, .9, 2.7), KHAKI, hat, vox=.014, keep=.03)
+mesh('explorer_band', smax(.01, grow(crown, .012), lambda p: np.abs(p[..., 2] - 2.225) - .04), (-.6, -.6, 2.1), (.6, .6, 2.35), BAND, hat, vox=.012, keep=.03)
+
+paddle = empty('paddle', (0, -.47, .88), fab)
+mesh('paddle_shaft', cone((-.62, -.47, .88), (.62, -.47, .88), .024), (-.7, -.55, .8), (.7, -.4, .96), WOOD, paddle, vox=.008)
+for s in (-1, 1):
+    mesh(f'paddle_blade{s}', ell((s * .74, -.47, .88), (.19, .028, .095)), (s * .74 - .25, -.55, .75), (s * .74 + .25, -.4, 1.0), HULL, paddle, vox=.009)
+
+canoe = empty('canoe', (0, 0, 0))
+def hull(p):
+    x, t, z = p[..., 0], p[..., 1] / 1.38, p[..., 2]
+    top = .34 + .24 * np.abs(t) ** 3
+    w = .46 * np.sqrt(np.clip(1 - np.abs(t) ** 2.4, 1e-4, 1))
+    def bowl(w, h):
+        w = np.maximum(w, .02)
+        return (np.hypot(x / w, (top - z) / h) - 1) * np.minimum(w, h)
+    return np.maximum(np.maximum(bowl(w, top), -bowl(w - .06, top - .06)), z - top)
+mesh('canoe_hull', hull, (-.6, -1.5, -.05), (.6, 1.5, .7), HULL, canoe, vox=.014, keep=.03)
+for y in (-.02, .72):
+    mesh(f'canoe_seat{y}', smax(.01, ell((0, y, .24), (.40, .09, .03)), lambda p: np.abs(p[..., 0]) - .36), (-.5, y - .15, .15), (.5, y + .15, .33), WOOD, canoe, vox=.012)
 
 # ========== CODY ==========
 CX = -1.02
