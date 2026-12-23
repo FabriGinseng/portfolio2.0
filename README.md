@@ -29,7 +29,7 @@ Vocabulary in `GLOSSARY.md`, spec in `docs/wayfinder/SPEC.md`.
 
 ## Graphics
 
-"Typography only" direction: a huge name, full-colour fields (sage and charcoal, with a light theme), coloured spines like the Genres of My Book Club. Fonts Bricolage Grotesque and Geist; palette and tokens in `src/style.css`. The images found (map of Naples 1754, port of Naples, library) have source and licence in `docs/credits.json` and the credit in the footer.
+"Typography only" direction: a huge name, full-colour fields (sage and charcoal, with a light theme), coloured spines like the Genres of My Book Club. Fonts Bricolage Grotesque and Geist; palette and tokens in `src/style.css`.
 
 ## Structure
 

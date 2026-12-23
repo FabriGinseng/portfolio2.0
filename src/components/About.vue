@@ -1,8 +1,12 @@
 <template>
   <section id="about" data-field class="field overflow-x-clip" style="background: var(--f-about); color: var(--f-ink)">
     <div class="frame mx-auto max-w-[110rem] py-20 md:py-28">
-    <h2 class="text-title font-display font-bold" data-reveal>{{ t('about.title') }}</h2>
-    <div class="mt-10 grid gap-12 md:mt-14 md:grid-cols-[minmax(0,60ch)_1fr] md:gap-16 lg:gap-24">
+    <div class="relative">
+      <h2 class="text-title font-display font-bold" data-reveal>{{ t('about.title') }}</h2>
+      <!-- Sosta su telefono; da md in su stanno sulla foto. -->
+      <div data-stop data-ground data-exit="right" aria-hidden="true" class="absolute bottom-0 right-0 h-[6.5rem] w-1/2 md:hidden" />
+    </div>
+    <div class="mt-10 grid gap-12 md:mt-14 md:grid-cols-[minmax(0,1fr)_18rem] md:gap-10 lg:grid-cols-[minmax(0,60ch)_1fr] lg:gap-24">
       <div class="text-[1.0625rem] leading-[1.55] md:text-xl md:leading-[1.5]" :lang="locale">
         <p
           v-for="(para, k) in paragraphs"
@@ -23,7 +27,8 @@
           {{ t('about.closing') }}
         </a>
       </div>
-      <div class="md:self-start">
+      <div class="relative md:self-start">
+        <div data-stop aria-hidden="true" class="absolute bottom-full left-0 h-36 w-1/2 max-md:hidden" />
         <div class="flex items-start pb-6">
           <img
             data-reveal
@@ -47,6 +52,7 @@
           />
         </div>
         <p class="mt-3 text-right text-sm">{{ t('about.catCaption') }}</p>
+        <div data-stop data-ground aria-hidden="true" class="mt-2 h-28 max-md:-mb-12 md:h-40" />
       </div>
     </div>
     </div>

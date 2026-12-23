@@ -80,6 +80,10 @@
     scroll-behavior: smooth;
     scroll-padding-top: 4rem;
   }
+  /* Con Lenis attivo lo scorrimento dolce lo fa lui. */
+  html.lenis {
+    scroll-behavior: auto;
+  }
 
   body {
     margin: 0;
@@ -228,6 +232,11 @@
   }
 }
 
+/* Ogni riga del titolo sta per conto suo, anche senza animazioni. */
+.line-mask {
+  display: block;
+}
+
 /* Movimento. Sotto reduced-motion restano contenuti fermi e visibili. */
 @media (prefers-reduced-motion: no-preference) {
   .js [data-reveal] {
@@ -244,7 +253,6 @@
 
   /* Maschera di riga: il testo sale da dietro la propria linea di base. */
   .line-mask {
-    display: block;
     overflow: hidden;
     padding-bottom: 0.08em;
   }
@@ -417,13 +425,6 @@
     }
   }
 }
-/* Lo zoom continuo solo da md in su: sul telefono pesa sullo scorrimento. */
-@media (prefers-reduced-motion: no-preference) and (min-width: 768px) {
-  .drift {
-    animation: drift 24s ease-in-out infinite alternate;
-  }
-}
-
 @keyframes in-left {
   from { transform: translateX(-60%); opacity: 0; }
   to { transform: none; opacity: 1; }
@@ -467,10 +468,6 @@
 @keyframes fade-up {
   from { opacity: 0; transform: translateY(16px); }
   to { opacity: 1; transform: none; }
-}
-@keyframes drift {
-  from { transform: scale(1.04) translateX(-1.5%); }
-  to { transform: scale(1.12) translateX(1.5%); }
 }
 
 /* Footer: la scritta del fiume sta ferma dietro il contatto, tinta appena più scura del fondo. */
@@ -544,4 +541,54 @@
 @keyframes river-flow {
   from { clip-path: inset(0 0 100% 0); }
   to { clip-path: inset(0); }
+}
+
+/* Barra di caricamento dei personaggi, dentro il dorso rosa. */
+@media (prefers-reduced-motion: no-preference) {
+  .load-fill {
+    transition: transform 0.3s ease-out;
+  }
+}
+
+/* Personaggi fermi: con «riduci movimento», risparmio dati o senza WebGL ogni sosta mostra un'immagine ricavata dal modello.
+   Le immagini misurano 3 x 2,75 unità del modello, la sosta 2,6 in altezza: da qui le proporzioni. */
+.stills [data-stop]::after {
+  --still: url("/avatar/stand.webp");
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  height: 105.8%;
+  aspect-ratio: 300 / 275;
+  transform: translateX(-50%);
+  background: var(--still) center bottom / 100% 100% no-repeat;
+}
+.stills [data-stop]:not(.absolute, .relative) {
+  position: relative;
+}
+.stills [data-wave]::after {
+  --still: url("/avatar/wave.webp");
+}
+.stills [data-sit]::after {
+  --still: url("/avatar/sit.webp");
+}
+.stills [data-costume="librarian"]::after {
+  --still: url("/avatar/librarian.webp");
+}
+.stills [data-costume="academic"]::after {
+  --still: url("/avatar/academic.webp");
+}
+/* In canoa stanno alla prima ansa, dove il fiume è dritto. */
+.stills [data-stop="river"]::after {
+  --still: url("/avatar/explorer.webp");
+  bottom: 75%;
+  left: 12%;
+  height: 5rem;
+}
+@media (min-width: 768px) {
+  .stills [data-stop="river"]::after {
+    bottom: 71%;
+    left: 28%;
+    height: 8.25rem;
+  }
 }

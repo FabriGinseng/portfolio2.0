@@ -6,9 +6,23 @@
         <span
           v-for="(bar, i) in bars"
           :key="i"
-          class="hero-bar min-w-0 flex-1"
-          :style="{ height: `${bar[0]}%`, backgroundColor: bar[1], '--i': i }"
-        />
+          class="hero-bar relative min-w-0 flex-1"
+          :style="{ height: `${bar[0]}%`, backgroundColor: i === PERCH && progress !== null ? `color-mix(in srgb, ${bar[1]} 30%, transparent)` : bar[1], '--i': i }"
+        >
+          <!-- Se i personaggi tardano, il dorso su cui atterrano fa da barra di caricamento. -->
+          <span v-if="i === PERCH && progress !== null" class="load-fill absolute inset-0 origin-bottom" :style="{ backgroundColor: bar[1], transform: `scaleY(${progress})` }" />
+        </span>
+        <!-- Sosta dei personaggi: sul dorso più basso. -->
+        <span
+          v-for="wide in [true, false]"
+          :key="String(wide)"
+          data-stop
+          data-wave
+          data-leap
+          :data-exit="wide ? undefined : 'right'"
+          class="absolute w-1/5"
+          :class="wide ? 'max-lg:hidden' : 'lg:hidden'"
+          :style="{ left: `${PERCH * 20}%`, bottom: `${bars[PERCH][0]}%`, height: `${100 - bars[PERCH][0]}%` }" />
       </div>
 
       <h1 class="hero-name font-display font-bold leading-[0.9] tracking-[-0.045em] text-[clamp(2.75rem,10.5vw,9.5rem)] max-md:text-[22vw]">
@@ -43,6 +57,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ArrowDown, Download } from 'lucide-vue-next'
+import { progress } from '../companion/loading'
 
 const { t } = useI18n()
 // Il nome va su due righe fisse: la prima porta nome e secondo nome, la seconda il cognome.
@@ -60,4 +75,5 @@ const bars = [
   [46, 'var(--s-pink)'],
   [88, 'var(--s-amber)'],
 ] as const
+const PERCH = 3 // il dorso più basso
 </script>

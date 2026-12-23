@@ -63,8 +63,7 @@
     "aread_description": "- Managing client software projects, from analysis to production - Full stack development with React and Next.js of custom web platforms and business software for companies and public bodies - Integrating APIs and AI features into client processes",
     "sorint_description": "- Development of web platforms with Vue.js and Vuetify, building modern and responsive interfaces - Creation of web applications with Vue 3 and Vite, leveraging a fast and optimized build environment - Migration of legacy projects from Vue 2 to Vue 3, modernizing architecture and codebase - Backend development with Node.js and Fastify, focusing on scalable and high-performance APIs - Continuous training in unit testing with Jest and UX design, ensuring code quality and strong user experience focus",
     "gesan_description": "Developed and maintained multiple client projects with focus on mobile performance and user experience. Collaborated with cross-functional teams to define and implement innovative solutions.",
-    "ak12_description": "Started my career building responsive mobile/web applications and learning best practices.",
-    "libraryAlt": "Shelves of an old library"
+    "ak12_description": "Started my career building responsive mobile/web applications and learning best practices."
   },
   "projects": {
     "title": "Projects",
@@ -81,7 +80,6 @@
     "prompt2": "Email me."
   },
   "footer": {
-    "rights": "All rights reserved",
-    "credits": "Image: library, rawpixel, CC0. Via rawpixel."
+    "rights": "All rights reserved"
   }
 }
