@@ -8,6 +8,7 @@
       <Experience />
     </main>
     <Footer />
+    <Ribbon />
     <Companion v-if="companion" @failed="stills = true" />
   </div>
 </template>
@@ -20,6 +21,7 @@ import About from '../components/About.vue'
 import Experience from '../components/Experience.vue'
 import Projects from '../components/Projects.vue'
 import Footer from '../components/Footer.vue'
+import Ribbon from '../components/Ribbon.vue'
 import { useReveal } from '../composables/useReveal'
 import { report } from '../companion/loading'
 

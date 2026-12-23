@@ -184,14 +184,17 @@ hips = ell((0, .02, .60), (.255, .185, .15))
 mesh('fab_hips', hips, (-.5, -.4, .3), (.5, .4, .85), JEANS, fab)
 for s in (-1, 1):
     leg = empty(f'fab_leg_{"L" if s > 0 else "R"}', (s * .125, .02, .56), fab)
-    mesh(f'fab_jeans{s}', cone((s * .125, .02, .56), (s * .145, .02, .15), .128, .105), (s * .13 - .2, -.3, 0), (s * .13 + .2, .3, .75), JEANS, leg)
+    knee = empty(f'fab_shin_{"L" if s > 0 else "R"}', (s * .135, .02, .345), leg)
+    mesh(f'fab_jeans{s}', cone((s * .125, .02, .56), (s * .135, .02, .345), .128, .114), (s * .13 - .2, -.3, .1), (s * .13 + .2, .3, .75), JEANS, leg)
+    mesh(f'fab_calf{s}', cone((s * .135, .02, .345), (s * .145, .02, .15), .115, .105), (s * .13 - .2, -.3, 0), (s * .13 + .2, .3, .55), JEANS, knee)
     shoe = smax(.02, smin(.05, ell((s * .15, -.075, .075), (.115, .185, .09)), ell((s * .15, .05, .08), (.10, .10, .10))), lambda p: .004 - p[..., 2])
-    mesh(f'fab_shoe{s}', shoe, (s * .15 - .2, -.4, -.05), (s * .15 + .2, .3, .25), SHOE, leg)
+    mesh(f'fab_shoe{s}', shoe, (s * .15 - .2, -.4, -.05), (s * .15 + .2, .3, .25), SHOE, knee)
     n = 'L' if s > 0 else 'R'
     arm = empty(f'fab_arm_{n}', (s * .25, .02, 1.07), fab)
     mesh(f'fab_sleeve{s}', cone((s * .25, .02, 1.06), (s * .37, .0, .86), .10, .115), (s * .3 - .3, -.3, .6), (s * .3 + .3, .3, 1.3), TEE, arm)
+    fore = empty(f'fab_fore_{n}', (s * .37, 0, .86), arm)
     hand = smin(.03, cone((s * .37, 0, .86), (s * .43, -.05, .66), .07, .058), ell((s * .445, -.065, .58), (.075, .07, .09)), cone((s * .43, -.10, .60), (s * .40, -.145, .56), .03, .026))
-    mesh(f'fab_hand{s}', hand, (s * .42 - .25, -.3, .4), (s * .42 + .25, .25, 1.0), SKIN, arm)
+    mesh(f'fab_hand{s}', hand, (s * .42 - .25, -.3, .4), (s * .42 + .25, .25, 1.0), SKIN, fore)
 
 # ---------- esploratore: cappello, pagaia, canoa ----------
 KHAKI = mat('khaki', '#d9b872'); BAND = mat('band', '#7a4a2a'); HULL = mat('hull', '#e5483a'); WOOD = mat('wood', '#f0c98a')
@@ -221,12 +224,8 @@ mesh('canoe_hull', hull, (-.6, -1.5, -.05), (.6, 1.5, .7), HULL, canoe, vox=.014
 for y in (-.02, .72):
     mesh(f'canoe_seat{y}', smax(.01, ell((0, y, .24), (.40, .09, .03)), lambda p: np.abs(p[..., 0]) - .36), (-.5, y - .15, .15), (.5, y + .15, .33), WOOD, canoe, vox=.012)
 
-# ---------- bibliotecario: maglione, occhiali, libro ----------
-WOOL = mat('wool', '#f3e4c3'); FRAME = mat('frame', '#15151b', .4); COVER = mat('cover', '#0f9d58'); PAPER = mat('paper', '#fffaf0')
-mesh('librarian_sweater', smax(.03, grow(torso, .02), lambda p: .55 - p[..., 2]), (-.5, -.4, .45), (.5, .4, 1.35), WOOL, fab)
-for s in (-1, 1):
-    arm = bpy.data.objects[f'fab_arm_{"L" if s > 0 else "R"}']
-    mesh(f'librarian_sleeve{s}', smin(.03, cone((s * .25, .02, 1.06), (s * .37, .0, .86), .112, .10), cone((s * .37, 0, .86), (s * .43, -.05, .67), .10, .082)), (s * .3 - .35, -.3, .5), (s * .3 + .35, .3, 1.3), WOOL, arm)
+# ---------- lettore: occhiali e libro ----------
+FRAME = mat('frame', '#15151b', .4); COVER = mat('cover', '#0f9d58'); PAPER = mat('paper', '#fffaf0')
 glasses = empty('librarian_glasses', (0, -.45, 1.775), fh)
 rims = []
 for s in (-1, 1):
@@ -242,7 +241,7 @@ halves = lambda y, half: lambda p: np.minimum(box((-.165, y, .84), half, .32, -.
 mesh('librarian_cover', halves(-.50, (.18, .016, .16)), (-.45, -.75, .6), (.45, -.25, 1.1), COVER, book, vox=.011, keep=.05)
 mesh('librarian_pages', halves(-.472, (.165, .02, .145)), (-.45, -.75, .6), (.45, -.25, 1.1), PAPER, book, vox=.011, keep=.05)
 
-# ---------- accademico: toga aperta su camicia e cravatta, maniche a campana, tocco, diploma ----------
+# ---------- accademico: toga aperta su camicia e cravatta, maniche a campana, tocco ----------
 GOWN = mat('gown', '#8c1c3a'); AMBER = mat('amber', '#ffc400'); INK = mat('ink', '#23212e')
 robe = smin(.12, grow(torso, .035), cone((0, .02, .95), (0, .03, .30), .23, .385))
 robe = smax(.02, robe, lambda p: .17 - p[..., 2])
@@ -279,12 +278,6 @@ def mortarboard(name, parent, head, c, top, base, half, k=1.0):
 hat2 = empty('academic_hat', (0, .02, 2.16), fh)
 mortarboard('academic', hat2, grow(skull, .065), (0, .02), 2.37, 2.09, .47)
 
-# diploma arrotolato, stretto nella mano sinistra: si muove con il braccio
-scroll = empty('academic_scroll', (.445, -.065, .58), bpy.data.objects['fab_arm_L'])
-hc, ax = np.array((.445, -.10, .575)), np.array((.93, 0, .37))
-mesh('academic_sheet', smax(.01, cone(hc - ax * .4, hc + ax * .4, .062), lambda p: np.abs((p - hc) @ ax) - .27), (.05, -.3, .3), (.85, .1, .85), PAPER, scroll, vox=.01, keep=.08)
-mesh('academic_ribbon', smax(.008, cone(hc - ax * .4, hc + ax * .4, .074), lambda p: np.abs(np.abs((p - hc) @ ax) - .13) - .028), (.05, -.3, .3), (.85, .1, .85), mat('ribbon', '#e5483a'), scroll, vox=.01, keep=.08)
-
 # ========== CODY ==========
 CX = -1.02
 cody = empty('cody', (CX, 0, 0))
@@ -298,8 +291,11 @@ cm('cody_body', body, (-.4, -.45, .1), (.4, .8, 1.0), TAN, cody)
 for s in (-1, 1):
     for q, y, dy, w in (('F', -.10, -.02, .082), ('B', .38, .05, .102)):
         leg = empty(f'cody_leg_{q}{"L" if s > 0 else "R"}', (CX + s * .115, y, .42), cody)
-        limb = smin(.05, cone((s * .115, y, .42), (s * .12, y + dy, .07), w, .058), ell((s * .12, y + dy - .03, .05), (.07, .095, .055)))
-        cm(f'cody_limb_{q}{s}', smax(.01, limb, lambda p: .003 - p[..., 2]), (s * .12 - .2, y - .25, -.03), (s * .12 + .2, y + .3, .6), TAN, leg)
+        k = (s * .118, y + dy * .5, .235)
+        shin = empty(f'cody_shin_{q}{"L" if s > 0 else "R"}', (CX + k[0], k[1], k[2]), leg)
+        cm(f'cody_limb_{q}{s}', cone((s * .115, y, .42), k, w, .068), (s * .12 - .2, y - .25, .08), (s * .12 + .2, y + .3, .6), TAN, leg)
+        paw = smin(.05, cone(k, (s * .12, y + dy, .07), .069, .058), ell((s * .12, y + dy - .03, .05), (.07, .095, .055)))
+        cm(f'cody_paw_{q}{s}', smax(.01, paw, lambda p: .003 - p[..., 2]), (s * .12 - .2, y - .25, -.03), (s * .12 + .2, y + .3, .4), TAN, shin)
 chest = smax(.02, grow(body, .008), ell((0, -.30, .52), (.13, .22, .24)))
 cm('cody_chest', chest, (-.3, -.5, .2), (.3, .1, .85), CREAM, cody, vox=.01)
 

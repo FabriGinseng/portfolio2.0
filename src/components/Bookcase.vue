@@ -1,8 +1,8 @@
 <template>
-  <!-- Libreria disegnata: decorazione. Con i personaggi 3D la scala la guida Companion.vue: Fabrizio ci sale, Cody corre sul ripiano e i libri saltano al passaggio.
+  <!-- Libreria disegnata: decorazione. Con i personaggi 3D la scala la guida Companion.vue: Fabrizio si mette la toga, ci sale e la percorre, Cody corre sul ripiano e i libri saltano al passaggio.
        Senza, la scala scorre con la pagina. -->
   <div aria-hidden="true" class="relative">
-  <div data-stop data-ride data-costume="academic" data-enter="left" data-exit="stay" class="absolute inset-x-0 bottom-full h-[6.5rem] md:h-36" />
+  <div data-stop data-costume="academic" class="absolute inset-x-0 bottom-full h-[6.5rem] md:h-36" />
   <div data-reveal class="bookcase relative flex h-full flex-col gap-3 overflow-hidden bg-[#14141a] p-3 md:gap-4 md:p-4">
     <div v-for="(row, r) in rows" :key="r" class="flex min-h-0 flex-1 flex-col">
       <div class="flex min-h-0 flex-1 items-end gap-[3px] px-1">

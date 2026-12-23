@@ -2,20 +2,17 @@
   <section id="experience" data-field class="field overflow-x-clip" style="background: var(--f-exp); color: var(--f-exp-ink); --f-ink: var(--f-exp-ink)">
     <div class="frame mx-auto max-w-[110rem] py-20 md:py-32">
       <div class="relative">
-        <!-- Sosta alla sorgente del fiume (72% della larghezza); su telefono sopra il titolo. -->
-        <div data-stop data-exit="right" aria-hidden="true" class="-mt-10 mb-4 h-[6.5rem] md:hidden" />
-        <div data-stop aria-hidden="true" class="absolute -bottom-14 left-[62%] h-36 w-1/5 max-md:hidden" />
-        <h2 class="text-title font-display font-bold" data-reveal>{{ t('experience.title') }}</h2>
+        <h2 class="text-title font-display font-bold max-md:pl-[4.75rem]" data-reveal>{{ t('experience.title') }}</h2>
       </div>
 
       <!-- Il fiume scende dalla sorgente (il primo lavoro) fino a oggi; i testi stanno sulla riva opposta alla curva. -->
-      <div data-stop="river" data-enter="left" data-costume="explorer" class="river-wrap relative mt-10 max-md:pb-20 md:mt-14">
+      <div data-stop="river" data-costume="explorer" class="river-wrap relative mt-10 max-md:pb-20 md:mt-14">
         <svg aria-hidden="true" class="river absolute inset-0 h-full w-full max-md:hidden" viewBox="0 0 100 100" preserveAspectRatio="none">
           <path
             d="M72 0 C72 14 28 14 28 29 C28 43 72 38 72 57 C72 76 28 72 28 90 C28 94 28 97 28 100"
             fill="none"
             stroke="var(--s-cyan)"
-            stroke-width="64"
+            class="[stroke-width:56] lg:[stroke-width:64]"
             vector-effect="non-scaling-stroke"
           />
         </svg>
@@ -25,7 +22,6 @@
             fill="none"
             stroke="var(--s-cyan)"
             stroke-width="26"
-            stroke-linecap="round"
             vector-effect="non-scaling-stroke"
           />
         </svg>
@@ -47,11 +43,9 @@
         </ol>
       </div>
 
-      <div class="relative mt-16 grid gap-12 md:mt-24 md:grid-cols-[5fr_7fr] md:gap-x-16">
-        <Bookcase class="h-80 max-md:order-2 max-md:mt-16 md:h-full md:min-h-[30rem]" />
-        <div data-reveal>
-          <!-- Sosta del telefono: qui la libreria sta più in basso. -->
-          <div data-stop data-costume="academic" data-exit="right" aria-hidden="true" class="mb-4 h-[6.5rem] md:hidden" />
+      <div class="relative mt-16 grid gap-12 md:mt-24 md:grid-cols-[5fr_7fr] md:gap-x-24">
+        <Bookcase class="h-80 max-md:order-2 max-md:mr-14 max-md:mt-16 md:h-full md:min-h-[30rem]" />
+        <div data-reveal class="max-md:pl-[4.75rem]">
           <h3 class="font-display text-[clamp(2rem,3.4vw,2.5rem)] font-bold leading-[1.05] tracking-[-0.03em]">{{ t('background.title') }}</h3>
           <ul class="mt-8 space-y-8">
             <li v-for="i in 2" :key="i" class="grid gap-1 md:grid-cols-[9rem_1fr] md:gap-6">

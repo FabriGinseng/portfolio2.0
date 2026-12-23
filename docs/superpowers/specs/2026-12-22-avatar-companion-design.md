@@ -1,6 +1,6 @@
 # Fabrizio e Cody, compagni di viaggio
 
-Stato: approvato il 22 dicembre 2026. Tutti e quattro i passi fatti in locale. Parte dalla prova in `spike/avatar/` (aspetto dei personaggi approvato).
+Stato: approvato il 22 dicembre 2026 e pubblicato il 23. Rivisto lo stesso giorno: il viaggio a soste è sostituito da un solo cammino (approvato da Fabrizio sulla prova Progetti → canoa). Parte dalla prova in `spike/avatar/` (aspetto dei personaggi approvato).
 
 ## Perché
 Fabrizio vuole una versione di sé e del suo cane che accompagni chi scorre la pagina e cambi mestiere a ogni sezione. Il sito usa già libri e un fiume: i personaggi danno vita a quei due giochi.
@@ -15,33 +15,37 @@ Fabrizio vuole una versione di sé e del suo cane che accompagni chi scorre la p
 - Bloccare lo scorrimento. Rivisto il 22 dicembre: Lenis addolcisce la rotella, così pagina e coppia si muovono nello stesso fotogramma. Sul touch e con «riduci movimento» lo scorrimento resta quello del dispositivo.
 - Mettere informazioni solo nei personaggi: sono decorazione.
 
-## Scene (approvate)
-| Sezione | Dove | Costume | Gesto |
-|---|---|---|---|
-| Presentazione | sul dorso rosa, il più basso, tra il verde e l'ambra | i vestiti di sempre | saluta; Cody scodinzola |
-| Chi sono | sulla foto di Fabrizio, poi sotto le foto | i vestiti di sempre | cammina; Cody annusa la sua foto |
-| Progetti | sul dorso che sporge | bibliotecario: occhiali, maglione chiaro, libro | legge; Cody dorme. Se si apre un libro, alza lo sguardo |
-| Esperienza | in canoa sul fiume | esploratore: cappello, pagaia | pagaia seguendo le curve; Cody a prua |
-| Formazione | sopra la libreria disegnata e animata (`Bookcase.vue`) | accademico: toga bordeaux aperta su camicia e cravatta, tocco, diploma arrotolato | sale sulla scala scorrevole e la percorre col diploma alzato, i libri saltano al passaggio; Cody lo segue dal ripiano e si guardano; Cody con un tocco piccolo |
-| Contatti | vicino alla mail | i vestiti di sempre | si siede e saluta; Cody seduto |
+## La storia: un solo cammino (approvata)
+Un segnalibro azzurro attraversa tutta la pagina. Fabrizio e Cody non spariscono mai, e ogni oggetto si prende e si lascia in scena.
+
+| Sezione | Cosa succede |
+|---|---|
+| Presentazione | salutano sulla barra rosa, saltano su quella gialla e scivolano giù dal segnalibro che ne pende |
+| Chi sono | camminano sul bordo delle foto; Cody annusa la sua |
+| Progetti | i libri sono gradini: Fabrizio ne tira fuori uno, mette gli occhiali e cammina leggendo |
+| Esperienza | il segnalibro diventa il fiume: posa il libro a riva, si cala il cappello, salgono in canoa |
+| Formazione | ormeggiano sulla libreria; toga e tocchi aspettano appesi alla scala; si veste e la percorre, Cody corre sul ripiano |
+| Contatti | riappende la toga, scivolano fino in fondo, lancia il tocco; si siedono e salutano |
 
 ## Approcci per il movimento
+Scelta di dicembre, ancora valida per l'idea della coppia che viaggia:
 1. **Una coppia che viaggia (scelta di Fabrizio):** è l'idea del compagno di viaggio; chiede uno spazio libero in ogni sezione.
 2. Una scena 3D per sezione: più semplice, ma non si vede il viaggio.
 3. Mista, viaggio solo sul fiume: meno lavoro, ma la coppia sparisce tra le sezioni.
 
 ## Come si costruisce
 - **Modelli:** `avatar/build.py`, dallo script della prova, genera un solo `public/avatar.glb` con personaggi, costumi, libro, canoa e pagaia. I costumi sono parti che si accendono e si spengono.
-- **Animazioni:** nel codice, ruotando testa, braccia, gambe, coda e zampe attorno ai loro perni, come nella prova. Nessuno scheletro.
-- **Pagina:** un componente `Companion.vue` con un riquadro 3D piccolo, fisso sullo schermo, che si sposta. Non un 3D a tutto schermo: costa molto meno a telefoni e batterie.
-- **Punti di sosta:** ogni sezione contiene un segnaposto vuoto (`data-stop`) che riserva lo spazio. Una funzione pura riceve posizione dello scorrimento e soste, e restituisce scena, posizione e avanzamento. È la parte che si testa.
-- **Passaggi:** tutto il viaggio è una funzione continua dello scorrimento (chiesto da Fabrizio): chi si ferma a metà li ferma a metà, chi risale li fa tornare. Tra soste vicine fanno un salto ad arco. Il cambio d'abito è a tempo e tutto insieme, mentre sono nascosti: cappello di paglia e canoa esistono solo sul fiume, e nessuna posizione di scorrimento li lascia a metà o di spalle; dove passerebbero a lungo sopra ai testi escono dal bordo e rientrano più sotto (`data-exit`, `data-enter`).
+- **Animazioni:** nel codice, ruotando i perni (anche gomiti e ginocchia). Le pose sono insiemi di angoli mescolati con pesi che cambiano piano: passo, corsa, salto, scivolata, scala, remata, seduto.
+- **Cammino (`trail.ts`):** funzione pura. Dalle misure della pagina ricava i passi, il disegno del nastro, i gesti e a quale scorrimento si arriva in ogni punto. È la parte che si testa. `route.ts` prende le misure, `Ribbon.vue` disegna il nastro (anche senza 3D).
+- **Regia (`stage.ts`):** lo scorrimento dice dove andare, loro ci vanno col proprio passo, senza fermarsi a mezz'aria. I gesti (`gates`) si compiono sempre per intero, all'andata e al ritorno. Se restano fuori dallo schermo ripartono da appena fuori dal bordo.
+- **Pagina (`Companion.vue`):** un riquadro 3D piccolo che si sposta nella pagina. Canoa, libro e toga in attesa sono quadri fermi disegnati una volta.
+- **Segnaposto (`data-stop`):** servono solo alle immagini ferme.
 - **Fiume:** la canoa segue lo stesso tracciato SVG disegnato in `Experience.vue`, letto dal browser. Se il fiume cambia, la canoa lo segue.
-- **Interazione:** le teste guardano il puntatore. Un clic o un tocco su di loro li fa saltare, solo quando sono fermi a una sosta; durante i passaggi i clic vanno alla pagina.
+- **Interazione:** le teste guardano il puntatore. Un clic o un tocco su di loro li fa saltare quando sono fermi a terra.
 
 ## Telefono
-- Coppia alta circa 110 px alle soste.
-- Sul fiume la canoa sta nella striscia di 76 px a sinistra, senza toccare i testi.
+- Fabrizio è alto circa 90 px.
+- Il nastro ha un corridoio suo, che i testi lasciano libero: a destra fino ai Progetti, a sinistra fino alla libreria, di nuovo a destra nei Contatti.
 - La barra delle sezioni in basso resta sempre sopra i personaggi.
 
 ## Peso e velocità
@@ -54,7 +58,7 @@ Fabrizio vuole una versione di sé e del suo cane che accompagni chi scorre la p
 Se il caricamento dura più di 400 ms, il dorso rosa della Presentazione si riempie dal basso; quando è pieno la coppia ci atterra sopra. Non blocca la pagina.
 
 ## Quando il 3D non c'è
-Con «riduci movimento» attivo, senza WebGL, con il risparmio dati o se il modello non si carica, ogni sosta mostra un'immagine ferma della stessa scena, ricavata dal modello (`public/avatar/*.webp`, classe `.stills`). Se cambia il modello vanno rifatte. La pagina non dipende mai dal 3D.
+Con «riduci movimento» attivo, senza WebGL, con il risparmio dati o se il modello non si carica, ogni sezione mostra il nastro e un'immagine ferma della stessa scena, ricavata dal modello (`public/avatar/*.webp`, classe `.stills`). Se cambia il modello vanno rifatte. La pagina non dipende mai dal 3D.
 
 ## Accessibilità
 I personaggi sono nascosti ai lettori di schermo e non ricevono il focus. Nessun testo nuovo da tradurre.
@@ -74,7 +78,7 @@ Dopo ogni passo Fabrizio guarda il risultato in locale.
 - La cartella `spike/avatar/` resta solo sul suo ramo e non arriva su `main`.
 
 ## Verifica
-- `npm test`, con i test della funzione delle soste: prima, dopo e tra due soste, sezioni di altezza diversa, pagina ridimensionata.
+- `npm test`, con i test del cammino: nessun buco, scorrimento sempre in avanti, gesti in ordine, nessuna fermata a mezz'aria, pagina ridimensionata.
 - `SKIP_SYNC=1 npm run build`; `inspect.mjs` senza errori nuovi rispetto a oggi (1 FAIL, poche immagini).
 - Schermate di ogni sosta e di ogni passaggio a 1440, 768 e 390 px, chiaro e scuro, in italiano e inglese: nessun testo coperto.
 - Prova con «riduci movimento», senza WebGL e con il modello mancante.
