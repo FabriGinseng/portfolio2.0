@@ -1,5 +1,5 @@
 <template>
-  <div class="chapters relative">
+  <div class="chapters relative" :class="{ stills }">
     <Header />
     <main>
       <Hero />
@@ -8,7 +8,7 @@
       <Experience />
     </main>
     <Footer />
-    <Companion v-if="companion" />
+    <Companion v-if="companion" @failed="stills = true" />
   </div>
 </template>
 
@@ -25,11 +25,17 @@ import { report } from '../companion/loading'
 
 onMounted(useReveal)
 
-// I personaggi 3D si scaricano dopo il resto della pagina, e mai con il risparmio dati attivo.
+// I personaggi 3D si scaricano dopo il resto della pagina. Con risparmio dati, «riduci movimento» o senza WebGL
+// restano le immagini ferme (.stills in style.css).
 const Companion = defineAsyncComponent(() => import('../companion/Companion.vue'))
 const companion = ref(false)
+const stills = ref(false)
 onMounted(() => {
-  if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return
+  const saveData = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData
+  if (saveData || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    stills.value = true
+    return
+  }
   const go = () =>
     setTimeout(() => {
       report(0.05)

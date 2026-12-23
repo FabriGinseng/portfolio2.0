@@ -1,6 +1,9 @@
 <template>
-  <!-- Libreria disegnata: decorazione. I libri salgono all'ingresso, ogni tanto uno si sporge, la scala scorre con la pagina. -->
-  <div data-reveal aria-hidden="true" class="bookcase relative flex flex-col gap-3 overflow-hidden bg-[#14141a] p-3 md:gap-4 md:p-4">
+  <!-- Libreria disegnata: decorazione. Con i personaggi 3D la scala la guida Companion.vue: Fabrizio ci sale, Cody corre sul ripiano e i libri saltano al passaggio.
+       Senza, la scala scorre con la pagina. -->
+  <div aria-hidden="true" class="relative">
+  <div data-stop data-ride data-costume="academic" data-enter="left" data-exit="stay" class="absolute inset-x-0 bottom-full h-[6.5rem] md:h-36" />
+  <div data-reveal class="bookcase relative flex h-full flex-col gap-3 overflow-hidden bg-[#14141a] p-3 md:gap-4 md:p-4">
     <div v-for="(row, r) in rows" :key="r" class="flex min-h-0 flex-1 flex-col">
       <div class="flex min-h-0 flex-1 items-end gap-[3px] px-1">
         <span
@@ -18,6 +21,7 @@
     <svg class="ladder absolute inset-y-0 left-0 h-full w-16 md:w-20" viewBox="0 0 80 400" preserveAspectRatio="none" fill="none" stroke="#f1f1ee" stroke-width="4.5">
       <path d="M12 0V400M68 0V400M12 40H68M12 95H68M12 150H68M12 205H68M12 260H68M12 315H68M12 370H68" />
     </svg>
+  </div>
   </div>
 </template>
 
@@ -70,8 +74,9 @@ const rows = Array.from({ length: SHELVES }, (_, r) =>
       shelve 0.8s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i) * 45ms) backwards,
       peek 9s ease-in-out calc(1.6s + var(--wait)) infinite;
   }
-  .book-spine:hover {
-    translate: 0 -8%;
+  .book-spine:hover,
+  .book-spine.is-near {
+    translate: 0 -9%;
   }
   @supports (animation-timeline: view()) {
     .ladder {
@@ -80,6 +85,11 @@ const rows = Array.from({ length: SHELVES }, (_, r) =>
       animation-timeline: view();
     }
   }
+}
+.bookcase.is-ridden .ladder {
+  left: 0;
+  animation: none;
+  transform: translateX(var(--ladder));
 }
 @keyframes shelve {
   from { transform: scaleY(0); }

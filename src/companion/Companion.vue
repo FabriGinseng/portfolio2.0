@@ -21,6 +21,7 @@ const WIDE = 2 // larghezza della coppia
 const aboard = () => (innerWidth >= 1024 ? 48 : innerWidth >= 768 ? 40 : 29)
 const BOUNCE = 0.9 // durata del salto quando li si tocca, in secondi
 
+const emit = defineEmits<{ failed: [] }>()
 const layer = ref<HTMLDivElement>()
 const canvas = ref<HTMLCanvasElement>()
 const cleanup: (() => void)[] = []
@@ -30,7 +31,8 @@ onMounted(async () => {
   try {
     await start(layer.value!, canvas.value!)
   } catch (e) {
-    // Senza WebGL o senza modello la pagina resta com'è.
+    // Senza WebGL o senza modello restano le immagini ferme.
+    emit('failed')
     console.warn('Personaggi 3D non disponibili', e)
   } finally {
     finish()
@@ -122,11 +124,10 @@ async function start(box: HTMLDivElement, el: HTMLCanvasElement) {
     return courses.get(path)!
   }
 
-  const still = matchMedia('(prefers-reduced-motion: reduce)')
   const pointer = { x: 0, y: 0 }
   const pos = { x: 0, y: 0, px: 0 } // piedi nella pagina e pixel per unità
   let bounce = 0 // 1 -> 0 durante il salto da un tocco
-  let intro = still.matches ? 0 : 1 // 1 -> 0 mentre cadono in scena la prima volta
+  let intro = 1 // 1 -> 0 mentre cadono in scena la prima volta
   let worn: string | undefined
   let show = 1 // 0 mentre si cambiano: spariscono, si rivestono e ricompaiono
   let moved = -1 // ultimo istante in cui camminavano, per non girarsi a ogni colpo di rotella
@@ -139,6 +140,8 @@ async function start(box: HTMLDivElement, el: HTMLCanvasElement) {
   let raise = 0 // alza la pergamena
   let read = 0 // sguardo sulla pagina
   let sleep = 0 // Cody accucciato
+  let climb = 0 // 0 sul ripiano, 1 sulla scala della libreria
+  let sit = 0 // seduti a fine viaggio
   let last = performance.now()
 
   const listen = <K extends keyof DocumentEventMap>(type: K, fn: (e: DocumentEventMap[K]) => void) => {
@@ -151,7 +154,7 @@ async function start(box: HTMLDivElement, el: HTMLCanvasElement) {
   })
   // Un tocco su di loro li fa saltare, ma solo da fermi e se sotto non c'è qualcosa da premere.
   listen('click', (e) => {
-    if (bounce || intro || canoe.visible || still.matches || (e.target as Element).closest('a, button, dialog')) return
+    if (bounce || intro || canoe.visible || climb || (e.target as Element).closest('a, button, dialog')) return
     const r = box.getBoundingClientRect()
     const [x, y] = [e.clientX - r.left - pos.x, pos.y - (e.clientY - r.top)]
     if (Math.abs(x) < (pos.px * WIDE) / 2 && y > 0 && y < pos.px * TALL) bounce = 1
@@ -159,23 +162,33 @@ async function start(box: HTMLDivElement, el: HTMLCanvasElement) {
 
   // Un solo orologio: la rotella muove la pagina qui dentro, nello stesso fotogramma in cui si disegna la coppia.
   // Senza, il browser sposta la pagina prima e loro la inseguono a scatti. Sul touch lo scorrimento resta quello del telefono.
-  const lenis = still.matches ? undefined : new Lenis({ autoRaf: false, anchors: true, lerp: 0.12 })
-  cleanup.push(() => lenis?.destroy())
+  const lenis = new Lenis({ autoRaf: false, anchors: true, lerp: 0.12 })
+  cleanup.push(() => lenis.destroy())
 
   // L'orario si calcola dalle misure senza animazioni: le sezioni entrano ingrandendosi e sposterebbero le soste.
   const top = (e: HTMLElement | null): number => (e ? e.offsetTop + top(e.offsetParent as HTMLElement | null) : 0)
   let measured = -1
   let stops: { s: HTMLElement; tall: number; river: boolean }[] = []
+  // La libreria: scala e libri, con il centro di ognuno.
+  let shelf: { at: number; bookcase: HTMLElement; ladder: SVGElement; wide: number; high: number; books: { e: HTMLElement; x: number; top: boolean }[] } | undefined
   let stays: ReturnType<typeof plan> = []
   const measure = () => {
     stops = [...document.querySelectorAll<HTMLElement>('[data-stop]')]
       .filter((s) => s.offsetHeight > 0)
       .map((s) => ({ s, tall: s.offsetHeight, river: s.dataset.stop === 'river' }))
-    stays = plan(stops.map(({ s, tall, river }) => ({ floor: top(s) + tall, source: river ? top(s) : undefined })), innerHeight, document.documentElement.scrollHeight - innerHeight)
+      .sort((a, b) => top(a.s) + a.tall - top(b.s) - b.tall) // sul telefono la libreria viene dopo i testi
+    stays = plan(stops.map(({ s, tall, river }) => ({ floor: top(s) + tall, source: river ? top(s) : undefined, leave: 'ride' in s.dataset ? 0.04 : undefined })), innerHeight, document.documentElement.scrollHeight - innerHeight)
+    const at = stops.findIndex(({ s }) => 'ride' in s.dataset)
+    const bookcase = stops[at]?.s.nextElementSibling as HTMLElement | null | undefined
+    const ladder = bookcase?.querySelector<SVGElement>('.ladder')
+    if (!bookcase || !ladder) return void (shelf = undefined)
+    bookcase.classList.add('is-ridden')
+    const books = [...bookcase.querySelectorAll<HTMLElement>('.book-spine')].map((e) => ({ e, x: e.offsetLeft + e.offsetWidth / 2, top: !e.parentElement!.parentElement!.previousElementSibling }))
+    shelf = { at, bookcase, ladder, wide: ladder.clientWidth, high: bookcase.offsetHeight, books }
   }
 
   const frame = (now: number) => {
-    lenis?.raf(now)
+    lenis.raf(now)
     const dt = Math.min(0.05, (now - last) / 1000)
     last = now
     const t = now / 1000
@@ -191,7 +204,13 @@ async function start(box: HTMLDivElement, el: HTMLCanvasElement) {
     const { at, stay, trip } = locate(stays, scroll)
 
     // Piedi, grandezza e direzione a un certo punto (0-1) di una sosta, nelle coordinate della pagina.
-    const spot = (n: number, along: number) => {
+    // Sulla libreria: Fabrizio scende sul secondo piolo e la scala corre fino in fondo; Cody la segue dal ripiano.
+    const RUNG = 95 / 400
+    const ride = (width: number, px: number, along: number) => {
+      const from = Math.max(1.5 * px, shelf!.wide / 2 + 8)
+      return from + (width - shelf!.wide / 2 - 8 - from) * smooth((along - 0.16) / 0.76)
+    }
+    const spot = (n: number, along: number): { x: number; y: number; px: number; yaw: number; climb?: number } => {
       const { s, tall, river } = stops[n]!
       const r = s.getBoundingClientRect()
       if (river) {
@@ -199,6 +218,10 @@ async function start(box: HTMLDivElement, el: HTMLCanvasElement) {
         return { x: r.left + p.x - origin.left, y: r.top + p.y - origin.top, px: aboard(), yaw: Math.max(-1.25, Math.min(1.25, Math.atan2(p.dx, p.dy))) }
       }
       const px = tall / TALL
+      if (shelf?.at === n) {
+        const climb = smooth(along / 0.16)
+        return { x: r.left + ride(r.width, px, along) - px / 2 - origin.left, y: r.bottom + shelf.high * RUNG * climb - origin.top, px, yaw: 0, climb }
+      }
       const half = (px * WIDE) / 2
       // Se la sosta è più stretta di loro stanno al centro, senza uscire dallo schermo.
       const middle = Math.min(origin.width - half, Math.max(half, (r.left + r.right) / 2))
@@ -227,7 +250,7 @@ async function start(box: HTMLDivElement, el: HTMLCanvasElement) {
         const edge = (side: string | undefined, px: number) => (side === 'left' ? -px * WIDE : origin.width + px * WIDE)
         const inside = trip > 0.5
         const a = inside ? there : goal
-        const k = smooth(inside ? 1 - back : out)
+        const k = exit === 'stay' && !inside ? 0 : smooth(inside ? 1 - back : out)
         const side = inside ? (next.s.dataset.enter ?? exit) : exit
         if (inside) outfit = next.s.dataset.costume
         if (!inside && 'leap' in here.s.dataset) lift = Math.sin(Math.PI * Math.min(1, k * 1.4)) * 0.9
@@ -241,18 +264,21 @@ async function start(box: HTMLDivElement, el: HTMLCanvasElement) {
         goal = { x: goal.x + (there.x - goal.x) * k, y: goal.y + (there.y - goal.y) * k - lift * arc, px: goal.px + (there.px - goal.px) * k, yaw: goal.yaw * (1 - k) + there.yaw * k }
       }
     }
-    if (still.matches && trip > 0) {
-      // Con «riduci movimento» niente voli: stanno alla sosta più vicina.
-      const near = trip > 0.5 && next ? next : here
-      goal = spot(stops.indexOf(near), near === next ? 0 : 1)
-      ;[lift, outfit] = [0, near.s.dataset.costume]
-    }
     const { s } = trip > 0.5 && next ? next : here
+    climb = goal.climb ?? 0
+    if (shelf) {
+      const stop = stops[shelf.at]!
+      const px = stop.tall / TALL
+      const middle = ride(shelf.bookcase.offsetWidth, px, at < shelf.at ? 0 : at > shelf.at ? 1 : stay)
+      shelf.bookcase.style.setProperty('--ladder', `${middle - shelf.wide / 2}px`)
+      // I libri saltano accanto alla scala e sotto le zampe di Cody.
+      for (const { e, x, top } of shelf.books) e.classList.toggle('is-near', climb > 0.5 && (Math.abs(x - middle) < shelf.wide * 0.45 || (top && Math.abs(x - middle + 1.52 * px) < 0.45 * px)))
+    }
 
     // Cambio d'abito: tutto insieme e mai a vista. Spariscono anche nei salti lunghi, come un link del menu.
     const rush = Math.abs(scrollY - before) / (dt || 1) > 10 * H
     before = scrollY
-    if (still.matches || worn === undefined) wear((worn = outfit ?? ''))
+    if (worn === undefined) wear((worn = outfit ?? ''))
     else if (rush || worn !== (outfit ?? '')) {
       show = Math.max(0, show - dt / 0.12)
       if (!show) wear((worn = outfit ?? ''))
@@ -260,12 +286,12 @@ async function start(box: HTMLDivElement, el: HTMLCanvasElement) {
     const board = Number(worn === 'explorer')
 
     // Il passo segue la strada fatta davvero.
-    const damp = (from: number, to: number, speed: number) => (still.matches ? to : MathUtils.damp(from, to, speed, dt))
+    const damp = (from: number, to: number, speed: number) => MathUtils.damp(from, to, speed, dt)
     const dx = pos.px ? goal.x - pos.x : 0
     const dy = pos.px ? goal.y - pos.y : 0
     const speed = dt ? dx / dt / goal.px : 0
     pace = damp(pace, Math.max(-1, Math.min(1, speed / 1.2)) * (1 - board), 9)
-    if (!still.matches) phase += board ? Math.min(0.25, Math.hypot(dx, dy) * 0.03) + dt * 0.8 : Math.min(0.3, Math.abs(speed) * dt * 3.6)
+    phase += board ? Math.min(0.25, Math.hypot(dx, dy) * 0.03) + dt * 0.8 : Math.min(0.3, Math.abs(speed) * dt * 3.6)
     const yaw = goal.yaw
     Object.assign(pos, { x: goal.x, y: goal.y, px: goal.px })
     const px = pos.px
@@ -302,11 +328,13 @@ async function start(box: HTMLDivElement, el: HTMLCanvasElement) {
     // Se si apre un progetto, alza lo sguardo dal libro.
     read = damp(read, Number(reading && !document.querySelector('dialog[open]')), 6)
 
-    fab.rotation.y = turn + spin
+    sit = damp(sit, Number('sit' in s.dataset && trip === 0 && !lift && stride < 0.15), 6)
+    fab.rotation.y = turn * (1 - climb * 0.75) + spin
+    fab.rotation.z = -climb * (0.13 + pace * 0.12) // si sporge dalla scala, e resta indietro quando corre
     cody.rotation.y = turn + spin
     // A terra camminano affiancati; in canoa lui siede a poppa e Cody sta a prua.
     const mix = (land: number, water: number) => land + (water - land) * board
-    const float = still.matches ? 0 : board
+    const float = board
     pair.rotation.x = mix(0.1, 0.5)
     pair.rotation.z = Math.sin(t * 1.7) * 0.035 * float
     crew.rotation.y = yaw * board
@@ -322,40 +350,40 @@ async function start(box: HTMLDivElement, el: HTMLCanvasElement) {
     const row = Math.sin(phase)
     paddle.rotation.set(0, Math.cos(phase) * 0.3, row * 0.55)
 
-    legs.forEach((l, i) => (l.rotation.x = mix((i ? -1 : 1) * swing - lift * 0.7, -1.45)))
-    paws.forEach((l, i) => (l.rotation.x = mix((i < 2 ? 1 : -1) * swing + (i % 2 ? 1 : -1) * lift * 0.8, 0) * (1 - sleep) - 1.45 * sleep))
-    fab.position.y = mix(Math.abs(Math.sin(phase)) * 0.05 * stride, -0.34)
-    cody.position.y = mix(Math.abs(Math.cos(phase)) * 0.04 * stride, 0.06) - 0.28 * sleep
-    arms.r.rotation.x = mix(swing * 0.9 * (1 - hold) - 1.05 * hold, -1.15 + row * 0.4)
+    legs.forEach((l, i) => (l.rotation.x = mix(((i ? -1 : 1) * swing * (1 - climb) - lift * 0.7) * (1 - sit) - 1.45 * sit, -1.45)))
+    // Seduto, Cody si inclina: le zampe dietro in avanti, quelle davanti dritte.
+    paws.forEach((l, i) => (l.rotation.x = mix((i < 2 ? 1 : -1) * swing + (i % 2 ? 1 : -1) * lift * 0.8, 0) * (1 - sleep) - 1.45 * sleep + sit * (i % 2 ? -0.85 : 0.6)))
+    cody.rotation.x = -0.6 * sit
+    fab.position.y = mix(Math.abs(Math.sin(phase)) * 0.05 * stride * (1 - climb) - 0.43 * sit, -0.34)
+    cody.position.y = mix(Math.abs(Math.cos(phase)) * 0.04 * stride, 0.06) - 0.28 * sleep + (shelf ? (shelf.high * RUNG * climb) / px : 0)
+    arms.r.rotation.x = mix(swing * 0.9 * (1 - hold) * (1 - climb) - 1.05 * hold, -1.15 + row * 0.4)
     arms.l.rotation.x = mix(-swing * 0.9 * (1 - hold) * (1 - raise) - 1.05 * hold, -1.15 - row * 0.4)
-    arms.r.rotation.z = -lift * 1.6 * (1 - board) * (1 - hold)
+    arms.r.rotation.z = -lift * 1.6 * (1 - board) * (1 - hold) - 1.15 * climb // la mano sulla scala
     const up = Math.max(wave, raise)
-    arms.l.rotation.z = lift * 1.6 * (1 - board) * (1 - up) * (1 - hold) + up * (1.95 + (still.matches ? 0 : Math.sin(t * (raise > wave ? 2.4 : 7)) * (raise > wave ? 0.08 : 0.22)))
+    arms.l.rotation.z = lift * 1.6 * (1 - board) * (1 - up) * (1 - hold) + up * (1.95 + Math.sin(t * (raise > wave ? 2.4 : 7)) * (raise > wave ? 0.08 : 0.22))
 
-    // Le teste guardano il puntatore, meno il corpo che è già girato.
+    // Sulla libreria si guardano tra loro. Altrove le teste guardano il puntatore, meno il corpo che è già girato.
     const lookX = Math.max(-1, Math.min(1, (pointer.x - (pos.x + origin.left)) / 500))
     const lookY = Math.max(-1, Math.min(1, (pointer.y - (y - pos.px * 1.8)) / 500))
     const awake = [1 - read * 0.75, 1 - sleep].map((a) => (pointer.x || pointer.y ? a : 0))
-    const bow = [read * 0.3, sleep * 0.3]
+    const bow = [read * 0.3, sleep * 0.3 + sit * 0.6]
     heads[1]!.position.y = headY - 0.17 * sleep
     heads.forEach((h, i) => {
-      const mouse = awake[i]!
-      h.rotation.y += (mouse * lookX * 0.55 - turn * 0.35 - yaw * board * 0.45 - h.rotation.y) * Math.min(1, dt * 5)
-      h.rotation.x += (mouse * lookY * 0.25 + bow[i]! - h.rotation.x) * Math.min(1, dt * 5)
-      h.rotation.z = still.matches ? 0 : Math.sin(t * 1.1 + i) * 0.03 * (i ? 1 - sleep : 1)
+      const mouse = awake[i]! * (1 - climb)
+      h.rotation.y += (mouse * lookX * 0.55 + (i ? 0.55 : -0.3) * climb - turn * 0.35 * (1 - climb) - yaw * board * 0.45 - h.rotation.y) * Math.min(1, dt * 5)
+      h.rotation.x += (mouse * lookY * 0.25 + bow[i]! + (i ? 0.3 : -0.12) * climb - h.rotation.x) * Math.min(1, dt * 5)
+      h.rotation.z = Math.sin(t * 1.1 + i) * 0.03 * (i ? 1 - sleep : 1)
     })
-    if (!still.matches) {
-      tail.rotation.y = Math.sin(t * 9) * 0.45 * (1 - sleep * 0.9)
-    }
+    tail.rotation.y = Math.sin(t * 9) * 0.45 * (1 - sleep * 0.9)
     eyes.forEach((e, i) => {
-      const blink = !still.matches && (t + (i > 1 ? 1.3 : 0)) % 4.2 < 0.14
+      const blink = (t + (i > 1 ? 1.3 : 0)) % 4.2 < 0.14
       e.scale.y = blink || (i > 1 && sleep > 0.6) ? 0.1 : 1
     })
 
     ground.material.opacity += ((!lift && 'ground' in s.dataset ? 0.16 : 0) - ground.material.opacity) * Math.min(1, dt * 10)
     ground.scale.set(pos.px * 0.95, pos.px * 0.1, 1)
     const c = show - 1 // ricompaiono con un piccolo rimbalzo
-    const pop = still.matches ? 1 : Math.max(0.001, 1 + 2.7 * c * c * c + 1.7 * c * c)
+    const pop = Math.max(0.001, 1 + 2.7 * c * c * c + 1.7 * c * c)
     pair.scale.set(px * (2 - pop) * Math.min(1, pop * 3), px * pop, px)
     el.style.transform = `translate3d(${pos.x - BOX / 2}px, ${pos.y - BOX * FLOOR}px, 0)`
     renderer.render(scene, camera)

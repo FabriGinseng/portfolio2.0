@@ -1,6 +1,6 @@
 # Fabrizio e Cody, compagni di viaggio
 
-Stato: approvato il 22 dicembre 2026. Passi 1 (viaggio), 2 (canoa) e 3 (costumi) fatti. Parte dalla prova in `spike/avatar/` (aspetto dei personaggi approvato).
+Stato: approvato il 22 dicembre 2026. Tutti e quattro i passi fatti in locale. Parte dalla prova in `spike/avatar/` (aspetto dei personaggi approvato).
 
 ## Perché
 Fabrizio vuole una versione di sé e del suo cane che accompagni chi scorre la pagina e cambi mestiere a ogni sezione. Il sito usa già libri e un fiume: i personaggi danno vita a quei due giochi.
@@ -22,7 +22,7 @@ Fabrizio vuole una versione di sé e del suo cane che accompagni chi scorre la p
 | Chi sono | sulla foto di Fabrizio, poi sotto le foto | i vestiti di sempre | cammina; Cody annusa la sua foto |
 | Progetti | sul dorso che sporge | bibliotecario: occhiali, maglione chiaro, libro | legge; Cody dorme. Se si apre un libro, alza lo sguardo |
 | Esperienza | in canoa sul fiume | esploratore: cappello, pagaia | pagaia seguendo le curve; Cody a prua |
-| Formazione | sopra la libreria disegnata e animata (`Bookcase.vue`) | accademico: toga bordeaux aperta su camicia e cravatta, tocco, diploma arrotolato | alza il diploma; Cody con un tocco piccolo |
+| Formazione | sopra la libreria disegnata e animata (`Bookcase.vue`) | accademico: toga bordeaux aperta su camicia e cravatta, tocco, diploma arrotolato | sale sulla scala scorrevole e la percorre col diploma alzato, i libri saltano al passaggio; Cody lo segue dal ripiano e si guardano; Cody con un tocco piccolo |
 | Contatti | vicino alla mail | i vestiti di sempre | si siede e saluta; Cody seduto |
 
 ## Approcci per il movimento
@@ -54,7 +54,7 @@ Fabrizio vuole una versione di sé e del suo cane che accompagni chi scorre la p
 Se il caricamento dura più di 400 ms, il dorso rosa della Presentazione si riempie dal basso; quando è pieno la coppia ci atterra sopra. Non blocca la pagina.
 
 ## Quando il 3D non c'è
-Con «riduci movimento» attivo, senza WebGL, con il risparmio dati o se il modello non si carica, ogni sosta mostra un'immagine ferma della stessa scena, ricavata dal modello. La pagina non dipende mai dal 3D.
+Con «riduci movimento» attivo, senza WebGL, con il risparmio dati o se il modello non si carica, ogni sosta mostra un'immagine ferma della stessa scena, ricavata dal modello (`public/avatar/*.webp`, classe `.stills`). Se cambia il modello vanno rifatte. La pagina non dipende mai dal 3D.
 
 ## Accessibilità
 I personaggi sono nascosti ai lettori di schermo e non ricevono il focus. Nessun testo nuovo da tradurre.

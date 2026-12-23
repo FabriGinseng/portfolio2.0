@@ -57,3 +57,10 @@ test('la canoa va a velocità costante lungo il fiume, anche nei tratti orizzont
   assert.deepEqual([at(2).x, at(-1).y], [100, 0])
   for (let k = 0.01; k <= 1; k += 0.01) assert.ok(Math.hypot(at(k).x - at(k - 0.01).x, at(k).y - at(k - 0.01).y) <= 2.0001)
 })
+
+test('una sosta con «leave» dura di più, senza accavallarsi con la successiva', () => {
+  const stops = [{ floor: 200 }, { floor: 2000, leave: 0.04 }, { floor: 4000 }]
+  const s = plan(stops, H, 3500)
+  assert.equal(Math.round(s[1]!.to), 2000 - 0.04 * H)
+  assert.ok(s[2]!.from > s[1]!.to)
+})

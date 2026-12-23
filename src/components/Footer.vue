@@ -23,7 +23,7 @@
 
     <div>
       <div class="frame relative mx-auto max-w-[110rem]">
-        <div data-stop data-wave data-ground data-enter="right" aria-hidden="true" class="ml-auto h-28 w-3/5 md:mt-6 md:h-44 md:w-2/5" />
+        <div data-stop data-wave data-sit data-ground data-enter="right" aria-hidden="true" class="ml-auto h-28 w-3/5 md:mt-6 md:h-44 md:w-2/5" />
       </div>
       <p class="frame relative mx-auto mt-6 flex max-w-[110rem] flex-col gap-2 text-sm md:flex-row md:justify-between">
         <span>© {{ year }} Antonio Fabrizio Fiume. {{ t('footer.rights') }}</span>

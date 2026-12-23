@@ -48,10 +48,9 @@
       </div>
 
       <div class="relative mt-16 grid gap-12 md:mt-24 md:grid-cols-[5fr_7fr] md:gap-x-16">
-        <!-- Sosta sopra la libreria; su telefono sopra il titolo. -->
-        <div data-stop data-costume="academic" data-exit="left" aria-hidden="true" class="absolute bottom-full left-0 h-36 w-1/3 max-md:hidden" />
-        <Bookcase class="h-80 max-md:order-2 md:h-full md:min-h-[30rem]" />
+        <Bookcase class="h-80 max-md:order-2 max-md:mt-16 md:h-full md:min-h-[30rem]" />
         <div data-reveal>
+          <!-- Sosta del telefono: qui la libreria sta più in basso. -->
           <div data-stop data-costume="academic" data-exit="right" aria-hidden="true" class="mb-4 h-[6.5rem] md:hidden" />
           <h3 class="font-display text-[clamp(2rem,3.4vw,2.5rem)] font-bold leading-[1.05] tracking-[-0.03em]">{{ t('background.title') }}</h3>
           <ul class="mt-8 space-y-8">
