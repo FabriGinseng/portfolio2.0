@@ -184,14 +184,17 @@ hips = ell((0, .02, .60), (.255, .185, .15))
 mesh('fab_hips', hips, (-.5, -.4, .3), (.5, .4, .85), JEANS, fab)
 for s in (-1, 1):
     leg = empty(f'fab_leg_{"L" if s > 0 else "R"}', (s * .125, .02, .56), fab)
-    mesh(f'fab_jeans{s}', cone((s * .125, .02, .56), (s * .145, .02, .15), .128, .105), (s * .13 - .2, -.3, 0), (s * .13 + .2, .3, .75), JEANS, leg)
+    knee = empty(f'fab_shin_{"L" if s > 0 else "R"}', (s * .135, .02, .345), leg)
+    mesh(f'fab_jeans{s}', cone((s * .125, .02, .56), (s * .135, .02, .345), .128, .114), (s * .13 - .2, -.3, .1), (s * .13 + .2, .3, .75), JEANS, leg)
+    mesh(f'fab_calf{s}', cone((s * .135, .02, .345), (s * .145, .02, .15), .115, .105), (s * .13 - .2, -.3, 0), (s * .13 + .2, .3, .55), JEANS, knee)
     shoe = smax(.02, smin(.05, ell((s * .15, -.075, .075), (.115, .185, .09)), ell((s * .15, .05, .08), (.10, .10, .10))), lambda p: .004 - p[..., 2])
-    mesh(f'fab_shoe{s}', shoe, (s * .15 - .2, -.4, -.05), (s * .15 + .2, .3, .25), SHOE, leg)
+    mesh(f'fab_shoe{s}', shoe, (s * .15 - .2, -.4, -.05), (s * .15 + .2, .3, .25), SHOE, knee)
     n = 'L' if s > 0 else 'R'
     arm = empty(f'fab_arm_{n}', (s * .25, .02, 1.07), fab)
     mesh(f'fab_sleeve{s}', cone((s * .25, .02, 1.06), (s * .37, .0, .86), .10, .115), (s * .3 - .3, -.3, .6), (s * .3 + .3, .3, 1.3), TEE, arm)
+    fore = empty(f'fab_fore_{n}', (s * .37, 0, .86), arm)
     hand = smin(.03, cone((s * .37, 0, .86), (s * .43, -.05, .66), .07, .058), ell((s * .445, -.065, .58), (.075, .07, .09)), cone((s * .43, -.10, .60), (s * .40, -.145, .56), .03, .026))
-    mesh(f'fab_hand{s}', hand, (s * .42 - .25, -.3, .4), (s * .42 + .25, .25, 1.0), SKIN, arm)
+    mesh(f'fab_hand{s}', hand, (s * .42 - .25, -.3, .4), (s * .42 + .25, .25, 1.0), SKIN, fore)
 
 # ---------- esploratore: cappello, pagaia, canoa ----------
 KHAKI = mat('khaki', '#d9b872'); BAND = mat('band', '#7a4a2a'); HULL = mat('hull', '#e5483a'); WOOD = mat('wood', '#f0c98a')
@@ -298,8 +301,11 @@ cm('cody_body', body, (-.4, -.45, .1), (.4, .8, 1.0), TAN, cody)
 for s in (-1, 1):
     for q, y, dy, w in (('F', -.10, -.02, .082), ('B', .38, .05, .102)):
         leg = empty(f'cody_leg_{q}{"L" if s > 0 else "R"}', (CX + s * .115, y, .42), cody)
-        limb = smin(.05, cone((s * .115, y, .42), (s * .12, y + dy, .07), w, .058), ell((s * .12, y + dy - .03, .05), (.07, .095, .055)))
-        cm(f'cody_limb_{q}{s}', smax(.01, limb, lambda p: .003 - p[..., 2]), (s * .12 - .2, y - .25, -.03), (s * .12 + .2, y + .3, .6), TAN, leg)
+        k = (s * .118, y + dy * .5, .235)
+        shin = empty(f'cody_shin_{q}{"L" if s > 0 else "R"}', (CX + k[0], k[1], k[2]), leg)
+        cm(f'cody_limb_{q}{s}', cone((s * .115, y, .42), k, w, .068), (s * .12 - .2, y - .25, .08), (s * .12 + .2, y + .3, .6), TAN, leg)
+        paw = smin(.05, cone(k, (s * .12, y + dy, .07), .069, .058), ell((s * .12, y + dy - .03, .05), (.07, .095, .055)))
+        cm(f'cody_paw_{q}{s}', smax(.01, paw, lambda p: .003 - p[..., 2]), (s * .12 - .2, y - .25, -.03), (s * .12 + .2, y + .3, .4), TAN, shin)
 chest = smax(.02, grow(body, .008), ell((0, -.30, .52), (.13, .22, .24)))
 cm('cody_chest', chest, (-.3, -.5, .2), (.3, .1, .85), CREAM, cody, vox=.01)
 

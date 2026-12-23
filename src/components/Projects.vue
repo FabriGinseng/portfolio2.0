@@ -6,7 +6,7 @@
       <h2 class="text-title font-display font-bold" data-reveal>{{ t('projects.title') }}</h2>
       <p class="mt-6 text-lg max-md:pr-24" data-reveal>{{ t('projects.shelf') }}</p>
       <!-- Telefono: una pila di libri, una barra per progetto; da md in su i dorsi stanno in piedi sullo scaffale. -->
-      <ul class="relative mt-10 flex flex-col gap-[6px] md:h-[36rem] md:flex-row md:items-end md:gap-2">
+      <ul class="shelf-row relative mt-10 flex flex-col gap-[6px] md:h-[36rem] md:flex-row md:items-end md:gap-2">
         <li
           v-for="(project, i) in projects"
           :key="project.id"

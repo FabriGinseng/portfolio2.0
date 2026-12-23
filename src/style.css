@@ -592,3 +592,14 @@
     height: 8.25rem;
   }
 }
+
+/* PROVA: accanto ai libri c'è posto per il nastro, e la sezione del fiume non si ingrandisce entrando (il nastro ci passa sopra). */
+@media (min-width: 768px) {
+  .has-trail .shelf-row {
+    padding-right: 5rem;
+  }
+  .has-trail #experience[data-field] {
+    animation: none;
+    transform: none;
+  }
+}

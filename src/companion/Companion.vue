@@ -1,6 +1,9 @@
 <template>
   <!-- Fabrizio e Cody: decorazione, non ricevono focus né clic (il tocco su di loro si legge dal documento). -->
   <div ref="layer" aria-hidden="true" class="pointer-events-none absolute inset-0 z-10 overflow-clip">
+    <svg v-if="ribbon" class="absolute inset-0 h-full w-full" fill="none"><path :d="ribbon" stroke="var(--s-cyan)" stroke-width="64" /></svg>
+    <canvas ref="boatStill" class="absolute left-0 top-0 block" />
+    <canvas ref="bookStill" class="absolute left-0 top-0 block" />
     <canvas ref="canvas" class="absolute left-0 top-0 block" />
   </div>
 </template>
@@ -12,6 +15,7 @@ import { CircleGeometry, DirectionalLight, Group, HemisphereLight, MathUtils, Me
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { clamp01, locate, plan, type Point, riverAt, smooth } from './journey'
 import { finish, report } from './loading'
+import { buildTrail, createStage, pointAt, type Trail } from './trail'
 
 const BOX = matchMedia('(min-width: 768px)').matches ? 320 : 220 // lato del riquadro 3D, in pixel: basta per la sosta più alta, con il braccio alzato
 const FLOOR = 0.82 // dove poggiano i piedi, dall'alto del riquadro
@@ -19,11 +23,15 @@ const TALL = 2.6 // altezza della coppia nelle unità del modello
 const WIDE = 2 // larghezza della coppia
 // Pixel per unità in canoa: lo scafo sta dentro il fiume e la pagaia non tocca i testi.
 const aboard = () => (innerWidth >= 1024 ? 48 : innerWidth >= 768 ? 40 : 29)
+const LEFT = 28 // Cody parte alla sua sinistra: il centro della coppia sta un po' prima
 const BOUNCE = 0.9 // durata del salto quando li si tocca, in secondi
 
 const emit = defineEmits<{ failed: [] }>()
 const layer = ref<HTMLDivElement>()
 const canvas = ref<HTMLCanvasElement>()
+const ribbon = ref('')
+const boatStill = ref<HTMLCanvasElement>()
+const bookStill = ref<HTMLCanvasElement>()
 const cleanup: (() => void)[] = []
 onBeforeUnmount(() => cleanup.forEach((fn) => fn()))
 
@@ -50,6 +58,7 @@ async function start(box: HTMLDivElement, el: HTMLCanvasElement) {
   })
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
   renderer.setSize(BOX, BOX)
+  renderer.localClippingEnabled = true
 
   const { scene: model } = await new GLTFLoader().loadAsync('/avatar.glb', (e) => report(0.2 + 0.75 * (e.total ? Math.min(1, e.loaded / e.total) : 0.5)))
   if (gone) return
@@ -107,7 +116,7 @@ async function start(box: HTMLDivElement, el: HTMLCanvasElement) {
   const foam = new Mesh(new CircleGeometry(1, 48), new MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0.55, depthWrite: false }))
   foam.rotation.x = -Math.PI / 2
   foam.position.y = 0.1
-  crew.add(foam)
+  crew.add(foam) // poi la regia la lega alla canoa
 
   // Il tracciato si legge dal disegno del fiume visibile, in frazioni del riquadro.
   const courses = new Map<SVGPathElement, Point[]>()
@@ -125,6 +134,20 @@ async function start(box: HTMLDivElement, el: HTMLCanvasElement) {
   }
 
   const pointer = { x: 0, y: 0 }
+  const stage = createStage(model, pair, foam)
+  // Quadri fermi: la canoa che aspetta a riva e il libro lasciato lì, disegnati una volta con la stessa luce.
+  const photo = (what: 'boat' | 'book', out: HTMLCanvasElement) => {
+    stage.still3(what)
+    renderer.render(scene, camera)
+    out.width = out.height = el.width
+    out.style.width = out.style.height = `${BOX}px`
+    out.getContext('2d')!.drawImage(el, 0, 0)
+    out.style.visibility = 'hidden'
+    stage.unstill()
+  }
+  photo('boat', boatStill.value!)
+  photo('book', bookStill.value!)
+  const slip = { x: 0, y: 0 } // scarto da riassorbire quando il cammino passa il testimone
   const pos = { x: 0, y: 0, px: 0 } // piedi nella pagina e pixel per unità
   let bounce = 0 // 1 -> 0 durante il salto da un tocco
   let intro = 1 // 1 -> 0 mentre cadono in scena la prima volta
@@ -154,7 +177,7 @@ async function start(box: HTMLDivElement, el: HTMLCanvasElement) {
   })
   // Un tocco su di loro li fa saltare, ma solo da fermi e se sotto non c'è qualcosa da premere.
   listen('click', (e) => {
-    if (bounce || intro || canoe.visible || climb || (e.target as Element).closest('a, button, dialog')) return
+    if (bounce || intro || stage.live || canoe.visible || climb || (e.target as Element).closest('a, button, dialog')) return
     const r = box.getBoundingClientRect()
     const [x, y] = [e.clientX - r.left - pos.x, pos.y - (e.clientY - r.top)]
     if (Math.abs(x) < (pos.px * WIDE) / 2 && y > 0 && y < pos.px * TALL) bounce = 1
@@ -168,7 +191,9 @@ async function start(box: HTMLDivElement, el: HTMLCanvasElement) {
   // L'orario si calcola dalle misure senza animazioni: le sezioni entrano ingrandendosi e sposterebbero le soste.
   const top = (e: HTMLElement | null): number => (e ? e.offsetTop + top(e.offsetParent as HTMLElement | null) : 0)
   let measured = -1
-  let stops: { s: HTMLElement; tall: number; river: boolean }[] = []
+  let stops: { s: HTMLElement; tall: number; river: boolean; trail?: boolean }[] = []
+  const left = (e: HTMLElement | null): number => (e ? e.offsetLeft + left(e.offsetParent as HTMLElement | null) : 0)
+  let trail: Trail | undefined
   // La libreria: scala e libri, con il centro di ognuno.
   let shelf: { at: number; bookcase: HTMLElement; ladder: SVGElement; wide: number; high: number; books: { e: HTMLElement; x: number; top: boolean }[] } | undefined
   let stays: ReturnType<typeof plan> = []
@@ -177,7 +202,19 @@ async function start(box: HTMLDivElement, el: HTMLCanvasElement) {
       .filter((s) => s.offsetHeight > 0)
       .map((s) => ({ s, tall: s.offsetHeight, river: s.dataset.stop === 'river' }))
       .sort((a, b) => top(a.s) + a.tall - top(b.s) - b.tall) // sul telefono la libreria viene dopo i testi
-    stays = plan(stops.map(({ s, tall, river }) => ({ floor: top(s) + tall, source: river ? top(s) : undefined, leave: 'ride' in s.dataset ? 0.04 : undefined })), innerHeight, document.documentElement.scrollHeight - innerHeight)
+    trail = undefined
+    const wrap = document.querySelector<HTMLElement>('.river-wrap')
+    if (wrap && innerWidth >= 768) {
+      const y0 = top(box)
+      const x0 = left(box)
+      const books = [...document.querySelectorAll<HTMLElement>('#projects .spine')].map((e) => ({ l: left(e) - x0, r: left(e) - x0 + e.offsetWidth, t: top(e) - y0 }))
+      trail = buildTrail(books, course(wrap), { l: left(wrap) - x0, t: top(wrap) - y0, w: wrap.offsetWidth, h: wrap.offsetHeight }, innerHeight)
+      stops = stops.filter(({ s, river }) => river || !s.closest('#projects') && !('source' in s.dataset))
+      stops.forEach((s) => (s.trail = s.river))
+    }
+    ribbon.value = trail?.ribbon ?? ''
+    document.documentElement.classList.toggle('has-trail', !!trail)
+    stays = plan(stops.map(({ s, tall, river }) => ({ floor: top(s) + tall, source: river ? top(s) : undefined, leave: 'ride' in s.dataset ? 0.04 : undefined, stay: river && trail ? { from: trail.keys[0]![0], to: trail.keys[trail.keys.length - 1]![0] } : undefined })), innerHeight, document.documentElement.scrollHeight - innerHeight)
     const at = stops.findIndex(({ s }) => 'ride' in s.dataset)
     const bookcase = stops[at]?.s.nextElementSibling as HTMLElement | null | undefined
     const ladder = bookcase?.querySelector<SVGElement>('.ladder')
@@ -212,6 +249,10 @@ async function start(box: HTMLDivElement, el: HTMLCanvasElement) {
     }
     const spot = (n: number, along: number): { x: number; y: number; px: number; yaw: number; climb?: number } => {
       const { s, tall, river } = stops[n]!
+      if (stops[n]!.trail && trail) {
+        const p = pointAt(trail, along ? trail.end : 0)
+        return { x: p.x - (along ? 0 : LEFT), y: p.y, px: along ? aboard() : 55, yaw: 0 }
+      }
       const r = s.getBoundingClientRect()
       if (river) {
         const p = riverAt(course(s), r.width, r.height, 0.02 + 0.96 * along)
@@ -274,6 +315,44 @@ async function start(box: HTMLDivElement, el: HTMLCanvasElement) {
       // I libri saltano accanto alla scala e sotto le zampe di Cody.
       for (const { e, x, top } of shelf.books) e.classList.toggle('is-near', climb > 0.5 && (Math.abs(x - middle) < shelf.wide * 0.45 || (top && Math.abs(x - middle + 1.52 * px) < 0.45 * px)))
     }
+
+    // Il cammino dai Progetti al fiume ha una regia sua.
+    if (trail) {
+      const k = stops.findIndex((q) => q.trail)
+      const where = at < k ? 'before' : at > k || trip > 0 ? 'after' : 'in'
+      if (where === 'in' || stage.live) {
+        if (!stage.live) {
+          wear((worn = ''))
+          pair.rotation.set(0, 0, 0)
+          crew.rotation.set(0, 0, 0)
+          model.position.set(0, 0, 0)
+          pair.scale.setScalar(1)
+          ground.material.opacity = 0
+          show = 1
+        }
+        const look = { x: MathUtils.clamp((pointer.x - (pos.x + origin.left)) / 500, -1, 1) * Number(pointer.x > 0), y: MathUtils.clamp((pointer.y - (pos.y + origin.top - 100)) / 500, -1, 1) * Number(pointer.y > 0) }
+        const q = stage.play(trail, scroll, H, dt, t, look, where)
+        const boat = pointAt(trail, trail.boat)
+        const spotAt = pointAt(trail, trail.bank)
+        boatStill.value!.style.transform = `translate3d(${boat.x - BOX / 2}px, ${boat.y - BOX * FLOOR}px, 0)`
+        boatStill.value!.style.visibility = q.near || q.board > 0 ? 'hidden' : 'visible'
+        bookStill.value!.style.transform = `translate3d(${spotAt.x + 62 - BOX / 2}px, ${spotAt.y + 4 - BOX * FLOOR}px, 0)`
+        bookStill.value!.style.visibility = q.left ? 'visible' : 'hidden'
+        Object.assign(pos, { x: q.x, y: q.y, px: 55 })
+        before = scrollY
+        el.style.transform = `translate3d(${pos.x - BOX / 2}px, ${pos.y - BOX * FLOOR}px, 0)`
+        renderer.render(scene, camera)
+        if (!q.done) return
+        stage.leave()
+        wear((worn = q.done === 'after' ? 'explorer' : ''))
+        slip.x = q.x - goal.x
+        slip.y = q.y - goal.y
+        return
+      }
+    }
+    slip.x = MathUtils.damp(slip.x, 0, 7, dt)
+    slip.y = MathUtils.damp(slip.y, 0, 7, dt)
+    goal = { ...goal, x: goal.x + slip.x, y: goal.y + slip.y }
 
     // Cambio d'abito: tutto insieme e mai a vista. Spariscono anche nei salti lunghi, come un link del menu.
     const rush = Math.abs(scrollY - before) / (dt || 1) > 10 * H
@@ -346,7 +425,7 @@ async function start(box: HTMLDivElement, el: HTMLCanvasElement) {
     canoe.visible = paddle.visible = foam.visible = board > 0.02
     canoe.scale.setScalar(Math.max(0.01, board))
     paddle.scale.setScalar(Math.max(0.01, board))
-    foam.scale.set(0.6 * board, 1.55 * board, 1)
+    foam.scale.set(0.6, 1.55, 1)
     const row = Math.sin(phase)
     paddle.rotation.set(0, Math.cos(phase) * 0.3, row * 0.55)
 

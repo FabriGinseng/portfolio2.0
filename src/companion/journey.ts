@@ -7,6 +7,8 @@ export interface Stop {
   source?: number
   /** A che frazione dello schermo ripartono, se diversa dal solito. */
   leave?: number
+  /** Orario già deciso: il cammino continuo. */
+  stay?: Stay
 }
 /** Scorrimento a cui la coppia arriva a una sosta e quello a cui riparte. */
 export interface Stay {
@@ -27,7 +29,7 @@ export const smooth = (n: number) => {
 /** Orario del viaggio: per ogni sosta, da quale a quale scorrimento ci restano. */
 export function plan(stops: readonly Stop[], height: number, end: number): Stay[] {
   const trip = TRIP * height
-  const stays = stops.map(({ floor, source, leave = DEPART }) => ({
+  const stays = stops.map(({ floor, source, leave = DEPART, stay }) => stay ? { ...stay } : ({
     from: source === undefined ? floor - ARRIVE * height : source - 0.4 * height,
     to: source === undefined ? floor - leave * height : floor - ARRIVE * height,
   }))

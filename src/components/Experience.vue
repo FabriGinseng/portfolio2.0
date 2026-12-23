@@ -4,7 +4,7 @@
       <div class="relative">
         <!-- Sosta alla sorgente del fiume (72% della larghezza); su telefono sopra il titolo. -->
         <div data-stop data-exit="right" aria-hidden="true" class="-mt-10 mb-4 h-[6.5rem] md:hidden" />
-        <div data-stop aria-hidden="true" class="absolute -bottom-14 left-[62%] h-36 w-1/5 max-md:hidden" />
+        <div data-stop data-source aria-hidden="true" class="absolute -bottom-14 left-[62%] h-36 w-1/5 max-md:hidden" />
         <h2 class="text-title font-display font-bold" data-reveal>{{ t('experience.title') }}</h2>
       </div>
 
