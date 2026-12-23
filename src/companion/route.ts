@@ -40,6 +40,7 @@ export function measure(layer: HTMLElement) {
     portrait,
     dog,
     about: text.b,
+    gap: portrait.l - text.r,
     books,
     river,
     bookcase,

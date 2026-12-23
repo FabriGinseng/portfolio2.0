@@ -8,14 +8,14 @@ const page = (wide: boolean, height: number, shift = 0): Marks =>
   wide
     ? {
         wide, height, max: 6163 + shift - height, size: { land: 55, water: 48, ribbon: 64 },
-        pink: box(865, 216, 266, 116), amber: box(1142, 110, 266, 222), portrait: box(804, 1171, 318, 397), dog: box(1090, 1227, 318, 397), about: 1990 + shift,
+        pink: box(865, 216, 266, 116), amber: box(1142, 110, 266, 222), portrait: box(804, 1171, 318, 397), dog: box(1090, 1227, 318, 397), about: 1990 + shift, gap: 96,
         books: Array.from({ length: 11 }, (_, i) => box(32 + i * 118, 2352 + shift + (i % 4) * 35, 110, 576 - (i % 4) * 35)),
         river: Array.from({ length: 81 }, (_, i) => [700 + 300 * Math.cos(i / 9), 3305 + shift + i * 17.8] as const),
         bookcase: box(32, 4822 + shift, 531, 493), ladder: 80, footer: 5555 + shift, seat: box(858, 5943 + shift, 550, 176),
       }
     : {
         wide, height, max: 8235 + shift - height, size: { land: 38, water: 29, ribbon: 26 },
-        pink: box(234, 189, 65, 93), amber: box(305, 104, 65, 178), portrait: box(20, 2300, 159, 199), dog: box(155, 2340, 159, 199), about: 2200 + shift,
+        pink: box(234, 189, 65, 93), amber: box(305, 104, 65, 178), portrait: box(20, 2300, 159, 199), dog: box(155, 2340, 159, 199), about: 2200 + shift, gap: 0,
         books: Array.from({ length: 11 }, (_, i) => box(76, 3100 + shift + i * 64, 294, 58)),
         river: Array.from({ length: 81 }, (_, i) => [51 + 4 * Math.sin(i / 9), 4200 + shift + i * 22] as const),
         bookcase: box(20, 7100 + shift, 294, 320), ladder: 64, footer: 7580 + shift, seat: box(160, 8000 + shift, 210, 112),

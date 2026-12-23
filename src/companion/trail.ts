@@ -49,6 +49,7 @@ export interface Marks {
   portrait: Box
   dog: Box
   about: number // fine dei testi di «Chi sono»
+  gap: number // tra quei testi e le foto
   books: Box[]
   river: Point[]
   bookcase: Box
@@ -150,7 +151,7 @@ export function buildTrail(m: Marks): Trail {
     line(Math.max(shot.l + inset(shot), m.portrait.r + inset(shot)), shot.t, 'walk')
     step(m.portrait.r - 2 * inset(m.portrait), m.portrait.t)
     line(m.portrait.l + inset(m.portrait), m.portrait.t, 'walk')
-    line(m.portrait.l - 40, m.portrait.t, 'walk')
+    line(m.portrait.l - m.gap / 2, m.portrait.t, 'walk')
     see(0.42)
     open()
     fall(shot.b + 20)
