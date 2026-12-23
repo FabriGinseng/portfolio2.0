@@ -9,7 +9,7 @@
       </div>
 
       <!-- Il fiume scende dalla sorgente (il primo lavoro) fino a oggi; i testi stanno sulla riva opposta alla curva. -->
-      <div data-stop="river" data-enter="left" data-costume="explorer" class="river-wrap relative mt-10 md:mt-14">
+      <div data-stop="river" data-enter="left" data-costume="explorer" class="river-wrap relative mt-10 max-md:pb-20 md:mt-14">
         <svg aria-hidden="true" class="river absolute inset-0 h-full w-full max-md:hidden" viewBox="0 0 100 100" preserveAspectRatio="none">
           <path
             d="M72 0 C72 14 28 14 28 29 C28 43 72 38 72 57 C72 76 28 72 28 90 C28 94 28 97 28 100"

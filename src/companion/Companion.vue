@@ -250,7 +250,7 @@ async function start(box: HTMLDivElement, el: HTMLCanvasElement) {
     const { s } = trip > 0.5 && next ? next : here
 
     // Cambio d'abito: tutto insieme e mai a vista. Spariscono anche nei salti lunghi, come un link del menu.
-    const rush = Math.abs(scrollY - before) / (dt || 1) > 5 * H
+    const rush = Math.abs(scrollY - before) / (dt || 1) > 10 * H
     before = scrollY
     if (still.matches || worn === undefined) wear((worn = outfit ?? ''))
     else if (rush || worn !== (outfit ?? '')) {
