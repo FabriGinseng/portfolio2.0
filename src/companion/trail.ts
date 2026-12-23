@@ -298,11 +298,11 @@ export function pointAt({ steps }: Pick<Trail, 'steps'>, s: number) {
   return { x: mix(p.x, q.x, k), y: mix(p.y, q.y, k), drop: mix(p.drop, q.drop, k), kind, u, dx: q.x - p.x, dy: q.y - p.y }
 }
 
-/** A terra più vicina: nessuno si ferma a mezz'aria. */
-export function landing({ steps }: Pick<Trail, 'steps'>, s: number, ahead: boolean) {
+/** L'appoggio più vicino: nessuno si ferma a mezz'aria. */
+export function landing({ steps }: Pick<Trail, 'steps'>, s: number) {
   let i = steps.findIndex((p) => p.s >= s)
   if (i < 0 || steps[i]!.kind !== 'hop') return s
-  if (ahead) while (steps[i]!.kind === 'hop' && steps[i]!.u < 1) i++
+  if (steps[i]!.u > 0.5) while (steps[i]!.u < 1) i++
   else
     do i--
     while (i > 0 && steps[i]!.kind === 'hop' && steps[i]!.u < 1)

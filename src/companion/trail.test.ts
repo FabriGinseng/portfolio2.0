@@ -49,17 +49,19 @@ test('i gesti sono in ordine e mai a mezz’aria', () =>
     assert.deepEqual(t.gates.map((g) => g.name), ['sniff', 'pick', 'board', 'land', 'dress', 'undress', 'toss'])
     t.gates.forEach((g, i) => {
       assert.ok(g.b >= g.a && (!i || g.a > t.gates[i - 1]!.b), g.name)
-      for (const s of [g.a, g.b]) assert.ok(Math.abs(landing(t, s, true) - s) < 1, g.name)
+      for (const s of [g.a, g.b]) assert.ok(Math.abs(landing(t, s) - s) < 1, g.name)
     })
   }))
 
 test('nessuno si ferma a metà di un salto', () =>
   all((t) => {
-    for (let s = 0; s < t.end; s += 7) for (const ahead of [true, false]) {
-      const to = landing(t, s, ahead)
+    let before = 0
+    for (let s = 0; s < t.end; s += 7) {
+      const to = landing(t, s)
       const p = t.steps.find((q) => q.s >= to)!
       assert.ok(p.kind !== 'hop' || p.u === 1, `${s} -> ${to}`)
-      assert.ok(ahead ? to >= s : to <= s + 0.01)
+      assert.ok(to >= before && landing(t, to) === to, `${s} -> ${to}`) // stabile: non rimbalza tra i due capi
+      before = to
     }
   }))
 

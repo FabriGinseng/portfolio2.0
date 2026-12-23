@@ -230,10 +230,9 @@ export function createStage(model: Group, pair: Group, foam: Object3D, box: () =
       const pace = [me.v, dog.v]
       // Mai dentro un gesto che sposta (salire o scendere dalla canoa).
       const g = trail.gates.find((q) => s > q.a && s < q.b)
-      me.put(g ? (ahead ? g.b : g.a) : landing(trail, s, true))
+      me.put(g ? (ahead ? g.b : g.a) : landing(trail, s))
       for (const q of trail.gates) v[q.name] = me.s > q.a + 0.5 && me.s >= q.b ? 1 : 0
-      lead = (me.s > trail.start ? 60 : -56) * k
-      dog.put(clamp(landing(trail, me.s + lead, lead > 0), 0, trail.steps[trail.steps.length - 1]!.s))
+      dog.put(clamp(landing(trail, me.s + lead), 0, trail.steps[trail.steps.length - 1]!.s))
       ;[me.v, dog.v] = pace as [number, number] // la rincorsa non si perde
     }
     if (route !== trail) {
@@ -242,6 +241,7 @@ export function createStage(model: Group, pair: Group, foam: Object3D, box: () =
         me.put(remap(route, trail, me.s))
         dog.put(remap(route, trail, dog.s))
       } else {
+        lead = (raw > trail.start ? 60 : -56) * k
         settle(raw)
         enter = me.s === trail.start ? 1 : 0
       }
@@ -257,7 +257,7 @@ export function createStage(model: Group, pair: Group, foam: Object3D, box: () =
       const y = () => pointAt(trail, s).y - scroll
       if (above) while (s < raw && y() < 40 - 150 * k) s += 20
       else while (s > raw && y() > H + 240 * k) s -= 20
-      settle(above ? Math.min(s, raw) : Math.max(s, raw), above)
+      if (s !== me.s) settle(above ? Math.min(s, raw) : Math.max(s, raw), above)
     }
 
     // I gesti si compiono sempre per intero, all'andata e al ritorno; se la pagina è già lontana, più in fretta.
@@ -286,7 +286,7 @@ export function createStage(model: Group, pair: Group, foam: Object3D, box: () =
       if (v[g.name] < 1) high = Math.min(high, g.a)
       if (v[g.name] > 0) low = Math.max(low, v[g.name] < 1 ? g.a : g.b)
     }
-    goal = landing(trail, clamp(goal, low, Math.max(low, high)), goal >= me.s)
+    goal = landing(trail, clamp(goal, low, Math.max(low, high)))
     const rush = (760 + 1500 * late) * Math.max(0.8, k)
     me.to(goal, dt, rush)
 
@@ -300,7 +300,7 @@ export function createStage(model: Group, pair: Group, foam: Object3D, box: () =
     let far = trail.steps[trail.steps.length - 1]!.s
     for (const name of ['board', 'dress'] as const) if (v[name] < 1) far = Math.min(far, G[name].a)
     if (v.undress < 1) far = Math.min(far, G.undress.a)
-    dog.to(clamp(landing(trail, me.s + lead + me.v * 0.26, lead > 0), v.land > 0 ? G.land.b : 0, far), dt, rush * 1.35)
+    dog.to(clamp(landing(trail, me.s + lead + me.v * 0.26), v.land > 0 ? G.land.b : 0, far), dt, rush * 1.35)
     const ashore = v.land > 0 && v.land < 1 ? Math.min(G.land.b + 54 * k, G.dress.a) : v.board < 1 || v.land >= 1 ? dog.s : G.board.a
     const d = pointAt(trail, ashore)
     const aside = besides(trail, ashore)

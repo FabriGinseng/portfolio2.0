@@ -18,10 +18,14 @@ onMounted(() => {
   // Lingua, caratteri e immagini cambiano l'altezza della pagina; la finestra può cambiare anche da sola.
   watch = new ResizeObserver(again)
   watch.observe(layer.value!)
+  // Colonne che possono cambiare larghezza senza cambiare l'altezza della pagina (i caratteri arrivano dopo).
+  document.querySelectorAll('.about-text, .photo, .bookcase, .river-wrap, .spine').forEach((e) => watch!.observe(e))
+  document.fonts.addEventListener('loadingdone', again)
   addEventListener('resize', again)
 })
 onBeforeUnmount(() => {
   watch?.disconnect()
   removeEventListener('resize', again)
+  document.fonts.removeEventListener('loadingdone', again)
 })
 </script>
