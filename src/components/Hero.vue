@@ -12,7 +12,7 @@
           <!-- Se i personaggi tardano, il dorso su cui atterrano fa da barra di caricamento. -->
           <span v-if="i === PERCH && progress !== null" class="load-fill absolute inset-0 origin-bottom" :style="{ backgroundColor: bar[1], transform: `scaleY(${progress})` }" />
         </span>
-        <!-- Sosta dei personaggi: sul dorso più basso. -->
+        <!-- Sosta dei personaggi: sul dorso rosa. -->
         <span
           v-for="wide in [true, false]"
           :key="String(wide)"
@@ -71,7 +71,7 @@ const bars = [
   [100, 'var(--s-orange)'],
   [78, 'var(--s-green)'],
   [46, 'var(--s-pink)'],
-  [88, 'var(--s-amber)'],
+  [32, 'var(--s-amber)'], // più basso del rosa: ci saltano sopra senza finire dietro la testata
 ] as const
-const PERCH = 3 // il dorso più basso
+const PERCH = 3 // il dorso da cui partono
 </script>

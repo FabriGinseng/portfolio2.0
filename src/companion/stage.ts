@@ -178,7 +178,7 @@ export function createStage(model: Group, pair: Group, foam: Object3D, box: () =
   const capLeft = (t: Frame, at: Vector3) => into(t, off(at, -22, 2, 0), orient(0.35, 0.25), size.land)
   const dogCapLeft = (t: Frame, at: Vector3) => into(t, off(at, 27, 2, 0), orient(0.35, -0.3), size.land)
   let hook = 49 // dal ripiano al piolo a cui è appesa la toga
-  const robeLeft = (t: Frame, at: Vector3) => into(t, new Vector3(at.x, at.y - hook - 1.32 * size.land, at.z - 10), orient(0.1, 0), size.land)
+  const robeLeft = (t: Frame, at: Vector3) => into(t, new Vector3(at.x, at.y - hook - 1.32 * size.land, at.z - 80 * k), orient(0.1, 0), size.land)
 
   /** Un quadro fermo per lo sfondo, con l'origine nel punto d'appoggio. */
   const photo = (what: Prop) => {
@@ -218,7 +218,9 @@ export function createStage(model: Group, pair: Group, foam: Object3D, box: () =
     const g = (name: Gate['name']) => trail.gates.find((q) => q.name === name)!
     const near = 90 * k
     const shore = s <= g('board').a + 1 ? span(s, g('board').a - near, g('board').a) : 0
-    const shelf = span(s, g('dress').a - near, g('dress').a) * (1 - span(s, g('undress').a - 1.6 * near, g('undress').a - 0.4 * near))
+    // In fondo alla scala lo lascia passare: da destra si sposta a sinistra, poi lo segue giù.
+    const last = g('undress').a
+    const shelf = span(s, g('dress').a - near, g('dress').a) * (1 - 2 * span(s, last - 2.4 * near, last)) * (1 - span(s, last + 1, last + 1.4 * near))
     return { x: (-54 * shore + 58 * shelf) * k, y: 6 * k * shore }
   }
 
@@ -263,13 +265,18 @@ export function createStage(model: Group, pair: Group, foam: Object3D, box: () =
     // I gesti si compiono sempre per intero, all'andata e al ritorno; se la pagina è già lontana, più in fretta.
     let goal = raw
     const late = clamp((Math.abs(raw - me.s) / H - 0.08) / 0.35, 0, 1)
+    // Più sono vicini a uscire dallo schermo, più si sbrigano.
+    const feet = pointAt(trail, me.s).y - scroll
+    const room = raw > me.s ? feet - 125 * k - 64 : H - 60 - feet
+    const edge = Number(Math.abs(raw - me.s) > 30) * (1 - span(room, 0, 0.4 * H))
+    const haste = 1 + 2 * late + 5 * edge
     for (const g of trail.gates) {
       const old = v[g.name]
       const moving = old > 0 && old < 1
       const ahead = moving ? raw > g.a - (old > 0.5 ? 60 * k : 0) : old === 0
       const ready = Math.abs(me.s - (old < 1 ? g.a : g.b)) < 3
       if (moving || (ready && (old === 0 ? raw > g.a + 0.1 : raw < g.b - 2))) {
-        v[g.name] = clamp(old + ((ahead ? 1 : -1.5) * dt * (1 + 2 * late)) / g.seconds, 0, 1)
+        v[g.name] = clamp(old + ((ahead ? 1 : -1.5) * dt * haste) / g.seconds, 0, 1)
         if (v[g.name] === 1 && old < 1 && g.b > g.a) {
           me.put(g.b)
           dog.put(g.name === 'land' ? Math.min(g.b + 54 * k, G.dress.a) : g.b)
@@ -287,7 +294,7 @@ export function createStage(model: Group, pair: Group, foam: Object3D, box: () =
       if (v[g.name] > 0) low = Math.max(low, v[g.name] < 1 ? g.a : g.b)
     }
     goal = landing(trail, clamp(goal, low, Math.max(low, high)))
-    const rush = (760 + 1500 * late) * Math.max(0.8, k)
+    const rush = (760 + 1500 * late + 1700 * edge) * Math.max(0.8, k)
     me.to(goal, dt, rush)
 
     const p = pointAt(trail, me.s)

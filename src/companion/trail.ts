@@ -245,8 +245,8 @@ export function buildTrail(m: Marks): Trail {
   line(x0, c.t + rung, 'climb', rung)
   see(0.56, c.t)
   line(x1, c.t + rung, 'ride')
-  see(0.32, c.t)
-  act('undress', 1.2, 0.22, c.t)
+  see(0.42, c.t)
+  act('undress', 1, 0.36, c.t)
 
   // Contatti: giù dal nastro che pende dall'ultimo libro, fino in fondo alla pagina.
   const side = wide ? c.r + 48 : gutter
