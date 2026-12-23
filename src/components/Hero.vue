@@ -18,20 +18,18 @@
           :key="String(wide)"
           data-stop
           data-wave
-          data-leap
-          :data-exit="wide ? undefined : 'right'"
           class="absolute w-1/5"
           :class="wide ? 'max-lg:hidden' : 'lg:hidden'"
           :style="{ left: `${PERCH * 20}%`, bottom: `${bars[PERCH][0]}%`, height: `${100 - bars[PERCH][0]}%` }" />
       </div>
 
-      <h1 class="hero-name font-display font-bold leading-[0.9] tracking-[-0.045em] text-[clamp(2.75rem,10.5vw,9.5rem)] max-md:text-[22vw]">
+      <h1 class="hero-name max-md:pr-14 font-display font-bold leading-[0.9] tracking-[-0.045em] text-[clamp(2.75rem,10.5vw,9.5rem)] max-md:text-[18.5vw]">
         <!-- Sul telefono resta «Fabrizio Fiume», molto più grande; il primo nome rimane per i lettori di schermo. -->
         <span class="line-mask split-a"><span class="whitespace-nowrap"><span class="max-md:sr-only">{{ given }}{{ ' ' }}</span>{{ middle }}</span></span>
         <span class="line-mask split-b"><span class="whitespace-nowrap"><span class="surname text-[var(--s-amber)]">{{ last }}</span></span></span>
       </h1>
 
-      <div class="after-title mt-8 md:mt-8">
+      <div class="after-title mt-8 max-md:pr-14 md:mt-8">
         <p class="font-display text-2xl font-semibold">{{ t('hero.title') }}</p>
         <p class="mt-3 max-w-[34ch] text-xl leading-snug">{{ t('hero.description') }}</p>
         <div class="mt-10 flex flex-col gap-5 md:flex-row md:items-center md:gap-10">

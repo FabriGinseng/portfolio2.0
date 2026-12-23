@@ -224,12 +224,8 @@ mesh('canoe_hull', hull, (-.6, -1.5, -.05), (.6, 1.5, .7), HULL, canoe, vox=.014
 for y in (-.02, .72):
     mesh(f'canoe_seat{y}', smax(.01, ell((0, y, .24), (.40, .09, .03)), lambda p: np.abs(p[..., 0]) - .36), (-.5, y - .15, .15), (.5, y + .15, .33), WOOD, canoe, vox=.012)
 
-# ---------- bibliotecario: maglione, occhiali, libro ----------
-WOOL = mat('wool', '#f3e4c3'); FRAME = mat('frame', '#15151b', .4); COVER = mat('cover', '#0f9d58'); PAPER = mat('paper', '#fffaf0')
-mesh('librarian_sweater', smax(.03, grow(torso, .02), lambda p: .55 - p[..., 2]), (-.5, -.4, .45), (.5, .4, 1.35), WOOL, fab)
-for s in (-1, 1):
-    arm = bpy.data.objects[f'fab_arm_{"L" if s > 0 else "R"}']
-    mesh(f'librarian_sleeve{s}', smin(.03, cone((s * .25, .02, 1.06), (s * .37, .0, .86), .112, .10), cone((s * .37, 0, .86), (s * .43, -.05, .67), .10, .082)), (s * .3 - .35, -.3, .5), (s * .3 + .35, .3, 1.3), WOOL, arm)
+# ---------- lettore: occhiali e libro ----------
+FRAME = mat('frame', '#15151b', .4); COVER = mat('cover', '#0f9d58'); PAPER = mat('paper', '#fffaf0')
 glasses = empty('librarian_glasses', (0, -.45, 1.775), fh)
 rims = []
 for s in (-1, 1):
@@ -245,7 +241,7 @@ halves = lambda y, half: lambda p: np.minimum(box((-.165, y, .84), half, .32, -.
 mesh('librarian_cover', halves(-.50, (.18, .016, .16)), (-.45, -.75, .6), (.45, -.25, 1.1), COVER, book, vox=.011, keep=.05)
 mesh('librarian_pages', halves(-.472, (.165, .02, .145)), (-.45, -.75, .6), (.45, -.25, 1.1), PAPER, book, vox=.011, keep=.05)
 
-# ---------- accademico: toga aperta su camicia e cravatta, maniche a campana, tocco, diploma ----------
+# ---------- accademico: toga aperta su camicia e cravatta, maniche a campana, tocco ----------
 GOWN = mat('gown', '#8c1c3a'); AMBER = mat('amber', '#ffc400'); INK = mat('ink', '#23212e')
 robe = smin(.12, grow(torso, .035), cone((0, .02, .95), (0, .03, .30), .23, .385))
 robe = smax(.02, robe, lambda p: .17 - p[..., 2])
@@ -281,12 +277,6 @@ def mortarboard(name, parent, head, c, top, base, half, k=1.0):
     mesh(f'{name}_tassel', lambda p: np.min([f(p) for f in parts], axis=0), (x - .15, y - m, base - .45 * k), (x + m, y + .2, top + .2), AMBER, parent, vox=.011 * max(k, .6), keep=.09)
 hat2 = empty('academic_hat', (0, .02, 2.16), fh)
 mortarboard('academic', hat2, grow(skull, .065), (0, .02), 2.37, 2.09, .47)
-
-# diploma arrotolato, stretto nella mano sinistra: si muove con il braccio
-scroll = empty('academic_scroll', (.445, -.065, .58), bpy.data.objects['fab_arm_L'])
-hc, ax = np.array((.445, -.10, .575)), np.array((.93, 0, .37))
-mesh('academic_sheet', smax(.01, cone(hc - ax * .4, hc + ax * .4, .062), lambda p: np.abs((p - hc) @ ax) - .27), (.05, -.3, .3), (.85, .1, .85), PAPER, scroll, vox=.01, keep=.08)
-mesh('academic_ribbon', smax(.008, cone(hc - ax * .4, hc + ax * .4, .074), lambda p: np.abs(np.abs((p - hc) @ ax) - .13) - .028), (.05, -.3, .3), (.85, .1, .85), mat('ribbon', '#e5483a'), scroll, vox=.01, keep=.08)
 
 # ========== CODY ==========
 CX = -1.02

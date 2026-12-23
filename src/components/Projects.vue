@@ -6,7 +6,7 @@
       <h2 class="text-title font-display font-bold" data-reveal>{{ t('projects.title') }}</h2>
       <p class="mt-6 text-lg max-md:pr-24" data-reveal>{{ t('projects.shelf') }}</p>
       <!-- Telefono: una pila di libri, una barra per progetto; da md in su i dorsi stanno in piedi sullo scaffale. -->
-      <ul class="shelf-row relative mt-10 flex flex-col gap-[6px] md:h-[36rem] md:flex-row md:items-end md:gap-2">
+      <ul class="shelf-row relative mt-10 max-md:mt-28 flex flex-col gap-[6px] max-md:pl-14 md:pr-20 md:h-[36rem] md:flex-row md:items-end md:gap-2">
         <li
           v-for="(project, i) in projects"
           :key="project.id"
@@ -15,8 +15,8 @@
           :style="{ '--d': `${i * 80}ms`, '--h': `${heights[i % heights.length]}%` }"
         >
           <!-- Sosta dei personaggi: sul dorso che sporge, così non coprono i titoli vicini; su telefono in cima alla pila. -->
-          <div v-if="i === perch" data-stop data-costume="librarian" data-exit="right" data-leap aria-hidden="true" class="absolute inset-x-0 bottom-full h-36 max-md:hidden" />
-          <div v-if="i === 0" data-stop data-costume="librarian" data-exit="right" data-leap aria-hidden="true" class="absolute bottom-full right-0 h-[6.5rem] w-24 md:hidden" />
+          <div v-if="i === perch" data-stop data-costume="librarian" aria-hidden="true" class="absolute inset-x-0 bottom-full h-36 max-md:hidden" />
+          <div v-if="i === 0" data-stop data-costume="librarian" aria-hidden="true" class="absolute bottom-full right-10 h-[6.5rem] w-24 md:hidden" />
           <button
             type="button"
             aria-haspopup="dialog"
